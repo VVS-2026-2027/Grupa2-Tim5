@@ -1,0 +1,97 @@
+Summary - TimeForPill-Unit-Only-Coverage
+  Generated on: 11/21/2026 - 5:05:16 PM
+  Parser: Cobertura
+  Assemblies: 1
+  Classes: 76
+  Files: 64
+  Line coverage: 93.6%
+  Covered lines: 13708
+  Uncovered lines: 924
+  Coverable lines: 14632
+  Total lines: 18093
+  Covered branches: 0
+  Total branches: 0
+  Method coverage: 93.5% (890 of 951)
+  Full method coverage: 82.3% (783 of 951)
+  Covered methods: 890
+  Fully covered methods: 783
+  Total methods: 951
+  Tag: VisualStudio-MSTest-ViewsExcluded
+
+TimeForPill                                                           93.6%
+  Program                                                             50.4%
+  TimeForPill.AdministratorsController                                69.5%
+  TimeForPill.Controllers.AccountController                           86.4%
+  TimeForPill.Controllers.AdminController                             84.6%
+  TimeForPill.Controllers.KorisniksController                         78.1%
+  TimeForPill.Controllers.LjekarController                            90.5%
+  TimeForPill.Controllers.LjekarsController                             67%
+  TimeForPill.Controllers.PacijentController                          85.6%
+  TimeForPill.Controllers.PacijentController.DoseScheduleException     100%
+  TimeForPill.Controllers.PacijentsController                         81.7%
+  TimeForPill.Controllers.TerapijasController                         77.9%
+  TimeForPill.Data.ApplicationDbContext                                100%
+  TimeForPill.HomeController                                          95.6%
+  TimeForPill.LijeksController                                          61%
+  TimeForPill.Migrations.AdminAkcijaRacunEmail                         100%
+  TimeForPill.Migrations.AdminAkcije                                   100%
+  TimeForPill.Migrations.ApplicationDbContextModelSnapshot             100%
+  TimeForPill.Migrations.BrojDozaPoObnoviTerapije                      100%
+  TimeForPill.Migrations.DatumDodjeleLjekaraPacijentu                  100%
+  TimeForPill.Migrations.DatumKreiranjaZahtjeva                        100%
+  TimeForPill.Migrations.Nesto                                         100%
+  TimeForPill.Migrations.NuspojavePacijenata                           100%
+  TimeForPill.Migrations.PacijentDnevneStatistike                      100%
+  TimeForPill.Migrations.postavkeIdentityUSerDB                        100%
+  TimeForPill.Migrations.RemoveCollectionNavigations                   100%
+  TimeForPill.Migrations.SpajanjenanovubazuMonsertAsp                  100%
+  TimeForPill.Migrations.TerapijskaDozaOdgodeIRaspored                 100%
+  TimeForPill.Migrations.TerapijskeDozePravilaUzimanja                 100%
+  TimeForPill.Migrations.TicketsTable                                  100%
+  TimeForPill.Models.AdminAkcija                                      88.8%
+  TimeForPill.Models.Administrator                                     100%
+  TimeForPill.Models.ApplicationUser                                   100%
+  TimeForPill.Models.ErrorViewModel                                    100%
+  TimeForPill.Models.KontaktOsoba                                       80%
+  TimeForPill.Models.Lijek                                             100%
+  TimeForPill.Models.Ljekar                                            100%
+  TimeForPill.Models.Notifikacija                                       80%
+  TimeForPill.Models.Nuspojava                                        92.3%
+  TimeForPill.Models.Pacijent                                          100%
+  TimeForPill.Models.PacijentDnevnaStatistika                         66.6%
+  TimeForPill.Models.Terapija                                         92.8%
+  TimeForPill.Models.TerapijskaDoza                                    100%
+  TimeForPill.Models.Ticket                                           72.7%
+  TimeForPill.Models.Zahtjev                                           100%
+  TimeForPill.NotifikacijasController                                 55.2%
+  TimeForPill.Services.DoseReminderWorker                             92.3%
+  TimeForPill.Services.DoseWorkflowService                            88.4%
+  TimeForPill.Services.DoseWorkflowService.ContactEmailNotification   83.3%
+  TimeForPill.Services.DoseWorkflowService.DoseReminderEmail           100%
+  TimeForPill.Services.EmailService                                   59.6%
+  TimeForPill.Services.EmailSettings                                  90.9%
+  TimeForPill.ViewModels.AccountApprovalRequestViewModel               100%
+  TimeForPill.ViewModels.AdminDashboardViewModel                       100%
+  TimeForPill.ViewModels.DoctorDashboardViewModel                      100%
+  TimeForPill.ViewModels.DoctorMedicationItemViewModel                 100%
+  TimeForPill.ViewModels.DoctorPatientListItemViewModel                100%
+  TimeForPill.ViewModels.DoctorPatientMedicationViewModel              100%
+  TimeForPill.ViewModels.DoctorPatientSideEffectsViewModel             100%
+  TimeForPill.ViewModels.DosePopupViewModel                             40%
+  TimeForPill.ViewModels.HistoryViewModel                              100%
+  TimeForPill.ViewModels.LoginViewModel                                100%
+  TimeForPill.ViewModels.MedicineCatalogOptionViewModel                100%
+  TimeForPill.ViewModels.MedicineFormViewModel                        92.3%
+  TimeForPill.ViewModels.MedicineListItemViewModel                     100%
+  TimeForPill.ViewModels.PatientDashboardViewModel                     100%
+  TimeForPill.ViewModels.ProfileViewModel                              100%
+  TimeForPill.ViewModels.RegisterViewModel                             100%
+  TimeForPill.ViewModels.RenewTherapyViewModel                         100%
+  TimeForPill.ViewModels.RequestDetailsViewModel                       100%
+  TimeForPill.ViewModels.RequestListItemViewModel                      100%
+  TimeForPill.ViewModels.ScheduleDayViewModel                          100%
+  TimeForPill.ViewModels.ScheduleItemViewModel                         100%
+  TimeForPill.ViewModels.SideEffectFormViewModel                      87.5%
+  TimeForPill.ViewModels.SideEffectListItemViewModel                   100%
+  TimeForPill.ViewModels.TherapyOptionViewModel                        100%
+  TimeForPill.ZahtjevsController                                      56.6%
