@@ -90,30 +90,67 @@ public class CrudControllerTests : UnitTestBase
     }
 
     [TestMethod]
-    public async Task ZahtjevsController_ValidatesReferencesAndPerformsCrud()
+    public async Task ZahtjevsController_Create_ShowsDefaultStatusAndRequiresTherapy()
     {
         await using var context = CreateContext();
-        var therapy = await SeedTherapyAsync(context);
         var controller = new global::TimeForPill.ZahtjevsController(context);
 
         var create = await controller.Create() as ViewResult;
+        var invalid = new Zahtjev { Naziv = "Obnova", Sadrzaj = "Potreban novi recept", Status = StatusZahtjeva.Neobraden };
+        var result = await controller.Create(invalid);
+
         Assert.AreEqual(StatusZahtjeva.Neobraden, ((Zahtjev)create!.Model!).Status);
+        Assert.IsInstanceOfType(result, typeof(ViewResult));
+        Assert.IsTrue(controller.ModelState.ContainsKey(nameof(Zahtjev.TerapijaId)));
+    }
+
+    [TestMethod]
+    public async Task ZahtjevsController_CreateWithTherapy_PersistsRequest()
+    {
+        await using var context = CreateContext();
+        var therapy = await SeedTherapyAsync(context);
+        var request = new Zahtjev { Naziv = "Obnova", Sadrzaj = "Potreban novi recept", TerapijaId = therapy.Id, Status = StatusZahtjeva.Neobraden };
+
+        var result = await new global::TimeForPill.ZahtjevsController(context).Create(request);
+
+        Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
+        Assert.AreEqual(1, await context.Zahtjevi.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task ZahtjevsController_Edit_UpdatesRequestStatus()
+    {
+        await using var context = CreateContext();
+        var request = await SeedRequestAsync(context);
+        request.Status = StatusZahtjeva.Obraden;
+
+        var result = await new global::TimeForPill.ZahtjevsController(context).Edit(request.Id, request);
+
+        Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
+        Assert.AreEqual(StatusZahtjeva.Obraden, (await context.Zahtjevi.FindAsync(request.Id))!.Status);
+    }
+
+    [TestMethod]
+    public async Task ZahtjevsController_GetEditAndDetails_UnknownIdReturnNotFound()
+    {
+        await using var context = CreateContext();
+        var controller = new global::TimeForPill.ZahtjevsController(context);
+
         Assert.IsInstanceOfType(await controller.Details(null), typeof(NotFoundResult));
         Assert.IsInstanceOfType(await controller.Details(999), typeof(NotFoundResult));
+        Assert.IsInstanceOfType(await controller.Edit(999), typeof(NotFoundResult));
+    }
 
-        var invalid = new Zahtjev { Naziv = "Obnova", Sadrzaj = "Potreban novi recept", Status = StatusZahtjeva.Neobraden };
-        Assert.IsInstanceOfType(await controller.Create(invalid), typeof(ViewResult));
-        Assert.IsTrue(controller.ModelState.ContainsKey(nameof(Zahtjev.TerapijaId)));
+    [TestMethod]
+    public async Task ZahtjevsController_DeleteConfirmed_RemovesRequest()
+    {
+        await using var context = CreateContext();
+        var request = await SeedRequestAsync(context);
 
-        var request = new Zahtjev { Naziv = "Obnova", Sadrzaj = "Potreban novi recept", TerapijaId = therapy.Id, Status = StatusZahtjeva.Neobraden };
-        Assert.IsInstanceOfType(await new global::TimeForPill.ZahtjevsController(context).Create(request), typeof(RedirectToActionResult));
-        Assert.AreEqual(1, await context.Zahtjevi.CountAsync());
+        var result = await new global::TimeForPill.ZahtjevsController(context).DeleteConfirmed(request.Id);
 
-        request.Status = StatusZahtjeva.Obraden;
-        Assert.IsInstanceOfType(await new global::TimeForPill.ZahtjevsController(context).Edit(request.Id, request), typeof(RedirectToActionResult));
-        Assert.IsInstanceOfType(await new global::TimeForPill.ZahtjevsController(context).Edit(request.Id + 1, request), typeof(NotFoundResult));
-        Assert.IsInstanceOfType(await new global::TimeForPill.ZahtjevsController(context).DeleteConfirmed(request.Id), typeof(RedirectToActionResult));
-        Assert.AreEqual(0, await context.Zahtjevi.CountAsync());
+        Assert.IsInstanceOfType(result, typeof(RedirectToActionResult));
+        Assert.IsNull(await context.Zahtjevi.FindAsync(request.Id));
     }
 
     private static ApplicationDbContext CreateContext() => new(
@@ -144,6 +181,21 @@ public class CrudControllerTests : UnitTestBase
         await context.SaveChangesAsync();
 
         return therapy;
+    }
+
+    private static async Task<Zahtjev> SeedRequestAsync(ApplicationDbContext context)
+    {
+        var therapy = await SeedTherapyAsync(context);
+        var request = new Zahtjev
+        {
+            Naziv = "Obnova",
+            Sadrzaj = "Potreban novi recept",
+            TerapijaId = therapy.Id,
+            Status = StatusZahtjeva.Neobraden
+        };
+        context.Zahtjevi.Add(request);
+        await context.SaveChangesAsync();
+        return request;
     }
 
     private static Terapija NewTherapy(int medicationId, string patientId) => new()

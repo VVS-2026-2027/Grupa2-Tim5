@@ -36,29 +36,55 @@ public class AccountControllerTests : UnitTestBase
     }
 
     [TestMethod]
-    public async Task LoginPost_RejectsUnknownWrongPasswordRoleAndUnconfirmedAccount()
+    public async Task LoginPost_UnknownEmail_ReturnsValidationError()
     {
         await using var context = CreateContext();
         var (users, signIn) = CreateIdentity();
         var controller = CreateController(context, users.Object, signIn.Object);
         var model = LoginModel();
         users.Setup(m => m.FindByEmailAsync(model.Email)).ReturnsAsync((ApplicationUser?)null);
+
         Assert.IsInstanceOfType(await controller.Login(model), typeof(ViewResult));
         Assert.IsTrue(controller.ModelState[string.Empty]!.Errors.Any());
+    }
 
+    [TestMethod]
+    public async Task LoginPost_WrongRole_ReturnsLoginView()
+    {
+        await using var context = CreateContext();
+        var (users, signIn) = CreateIdentity();
+        var model = LoginModel();
         var doctor = new Ljekar { Email = model.Email, EmailConfirmed = true };
         users.Setup(m => m.FindByEmailAsync(model.Email)).ReturnsAsync(doctor);
-        var wrongRole = LoginModel();
-        wrongRole.Uloga = KorisnickaUloga.Pacijent;
-        Assert.IsInstanceOfType(await CreateController(context, users.Object, signIn.Object).Login(wrongRole), typeof(ViewResult));
+        model.Uloga = KorisnickaUloga.Pacijent;
 
-        users.Setup(m => m.CheckPasswordAsync(doctor, model.Password)).ReturnsAsync(false);
         Assert.IsInstanceOfType(await CreateController(context, users.Object, signIn.Object).Login(model), typeof(ViewResult));
+    }
 
+    [TestMethod]
+    public async Task LoginPost_WrongPassword_ReturnsLoginView()
+    {
+        await using var context = CreateContext();
+        var (users, signIn) = CreateIdentity();
+        var model = LoginModel();
+        var doctor = new Ljekar { Email = model.Email, EmailConfirmed = true };
+        users.Setup(m => m.FindByEmailAsync(model.Email)).ReturnsAsync(doctor);
+        users.Setup(m => m.CheckPasswordAsync(doctor, model.Password)).ReturnsAsync(false);
+
+        Assert.IsInstanceOfType(await CreateController(context, users.Object, signIn.Object).Login(model), typeof(ViewResult));
+    }
+
+    [TestMethod]
+    public async Task LoginPost_UnconfirmedAccount_ReturnsPendingMessage()
+    {
+        await using var context = CreateContext();
+        var (users, signIn) = CreateIdentity();
+        var model = LoginModel();
         var waiting = new Ljekar { Email = model.Email, EmailConfirmed = false };
         users.Setup(m => m.FindByEmailAsync(model.Email)).ReturnsAsync(waiting);
         users.Setup(m => m.CheckPasswordAsync(waiting, model.Password)).ReturnsAsync(true);
         var pendingController = CreateController(context, users.Object, signIn.Object);
+
         Assert.IsInstanceOfType(await pendingController.Login(model), typeof(ViewResult));
         Assert.IsTrue(pendingController.ModelState[string.Empty]!.Errors.Any(e => e.ErrorMessage.Contains("ceka", StringComparison.Ordinal)));
     }

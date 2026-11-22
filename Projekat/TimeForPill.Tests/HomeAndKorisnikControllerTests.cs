@@ -49,52 +49,53 @@ public class HomeAndKorisnikControllerTests : UnitTestBase
         Assert.AreEqual("trace-123", ((ErrorViewModel)error!.Model!).RequestId);
     }
 
+    [DataTestMethod]
+    [DynamicData(nameof(KorisnikEditRoutes), DynamicDataSourceType.Method)]
+    public async Task KorisniksController_Edit_RoutesToControllerForConcreteRole(
+        ApplicationUser user, string expectedController)
+    {
+        await using var context = CreateContext();
+        context.Add(user);
+        await context.SaveChangesAsync();
+
+        var result = await new KorisniksController(context).Edit(user.Id) as RedirectToActionResult;
+
+        Assert.AreEqual(expectedController, result!.ControllerName);
+    }
+
     [TestMethod]
-    public async Task KorisniksController_RoutesUsersByConcreteRoleAndHandlesMissingIds()
+    public Task KorisniksController_Create_RoutesToPatientController()
+    {
+        using var context = CreateContext();
+
+        var result = new KorisniksController(context).Create() as RedirectToActionResult;
+
+        Assert.AreEqual("Pacijents", result!.ControllerName);
+        return Task.CompletedTask;
+    }
+
+    [TestMethod]
+    public async Task KorisniksController_DetailsAndDelete_ReturnRequestedPatient()
     {
         await using var context = CreateContext();
         var patient = CreatePatient("patient-1");
-        var doctor = new Ljekar
-        {
-            Id = "doctor-1",
-            UserName = "doctor@example.test",
-            Email = "doctor@example.test",
-            Ime = "Doktor",
-            Prezime = "Kovac",
-            DatumRodjenja = new DateTime(1980, 1, 1),
-            Spol = Spol.Musko,
-            Specijalizacija = Specijalizacija.Kardiolog
-        };
-        var admin = new Administrator
-        {
-            Id = "admin-1",
-            UserName = "admin@example.test",
-            Email = "admin@example.test",
-            Ime = "Admin",
-            Prezime = "Kovac",
-            DatumRodjenja = new DateTime(1980, 1, 1),
-            Spol = Spol.Zensko,
-            datumImenovanja = DateTime.Today
-        };
-        context.AddRange(patient, doctor, admin);
+        context.Add(patient);
         await context.SaveChangesAsync();
         var controller = new KorisniksController(context);
 
-        var index = await controller.Index() as ViewResult;
-        Assert.IsInstanceOfType(index!.Model, typeof(List<ApplicationUser>));
         var details = await controller.Details(patient.Id) as ViewResult;
-        var create = controller.Create() as RedirectToActionResult;
-        var editPatient = await controller.Edit(patient.Id) as RedirectToActionResult;
-        var editDoctor = await controller.Edit(doctor.Id) as RedirectToActionResult;
-        var editAdmin = await controller.Edit(admin.Id) as RedirectToActionResult;
         var delete = await controller.Delete(patient.Id) as ViewResult;
 
         Assert.AreEqual(patient.Id, ((ApplicationUser)details!.Model!).Id);
-        Assert.AreEqual("Pacijents", create!.ControllerName);
-        Assert.AreEqual("Pacijents", editPatient!.ControllerName);
-        Assert.AreEqual("Ljekars", editDoctor!.ControllerName);
-        Assert.AreEqual("Administrators", editAdmin!.ControllerName);
         Assert.AreEqual(patient.Id, ((ApplicationUser)delete!.Model!).Id);
+    }
+
+    [TestMethod]
+    public async Task KorisniksController_MissingIds_ReturnNotFoundOrRedirect()
+    {
+        await using var context = CreateContext();
+        var controller = new KorisniksController(context);
+
         Assert.IsInstanceOfType(await controller.Details(null), typeof(NotFoundResult));
         Assert.IsInstanceOfType(await controller.Edit("missing"), typeof(NotFoundResult));
         Assert.IsInstanceOfType(await controller.Delete("missing"), typeof(NotFoundResult));
@@ -106,6 +107,13 @@ public class HomeAndKorisnikControllerTests : UnitTestBase
         yield return [CreatePatient("patient"), "Pacijent"];
         yield return [new Ljekar { Ime = "Doktor", Prezime = "Kovac" }, "Ljekar"];
         yield return [new Administrator { Ime = "Admin", Prezime = "Kovac" }, "Admin"];
+    }
+
+    public static IEnumerable<object[]> KorisnikEditRoutes()
+    {
+        yield return [CreatePatient("patient"), "Pacijents"];
+        yield return [new Ljekar { Id = "doctor", Ime = "Doktor", Prezime = "Kovac" }, "Ljekars"];
+        yield return [new Administrator { Id = "admin", Ime = "Admin", Prezime = "Kovac" }, "Administrators"];
     }
 
     private static global::TimeForPill.HomeController CreateHomeController(

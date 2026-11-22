@@ -57,19 +57,10 @@ public class PacijentsControllerTests : UnitTestBase
     }
 
     [TestMethod]
-    public async Task EditAndDelete_UpdatePatientAndRemoveDependentRecords()
+    public async Task Edit_UpdatesPatientAndRecordsAdminAction()
     {
         await using var context = CreateContext();
-        var (doctor, patient, secondDoctor) = await SeedAsync(context);
-        var medicine = new Lijek { Naziv = "Lijek", Kategorija = "Test" };
-        var therapy = new Terapija { Naziv = "Terapija", PacijentId = patient.Id, Lijek = medicine, Pocetak = DateTime.Today, Kraj = DateTime.Today.AddDays(2), DnevnaDoza = 1, UkupanBrojDoza = 2, BrojDozaPoObnovi = 2, IntervalSati = 24 };
-        context.AddRange(medicine, therapy, new Ticket { KorisnikId = patient.Id, Naslov = "Pomoc", Opis = "Tekst" });
-        await context.SaveChangesAsync();
-        context.AddRange(
-            new TerapijskaDoza { TerapijaId = therapy.Id, RedniBroj = 1, VrijemeUzimanja = DateTime.Now, VrijemePodsjetnika = DateTime.Now.AddMinutes(-5), Status = StatusDoze.Cekanje },
-            new Notifikacija { TerapijaId = therapy.Id, Naziv = "N", Poruka = "P" },
-            new Zahtjev { TerapijaId = therapy.Id, Naziv = "Z", Sadrzaj = "S" });
-        await context.SaveChangesAsync();
+        var (_, patient, secondDoctor) = await SeedAsync(context);
         var admin = new Administrator { Id = "admin", Ime = "Sara", Prezime = "Admin" };
         var manager = CreateManager();
         manager.Setup(m => m.GetUserAsync(It.IsAny<ClaimsPrincipal>())).ReturnsAsync(admin);
@@ -84,9 +75,20 @@ public class PacijentsControllerTests : UnitTestBase
         Assert.AreEqual(secondDoctor.Id, (await context.Pacijenti.FindAsync(patient.Id))!.LjekarId);
         Assert.IsTrue(await context.AdminAkcije.AnyAsync(a => a.VrstaAkcije == "Uredjen"));
         Assert.IsInstanceOfType(await CreateController(context, manager.Object).Edit("wrong", edited), typeof(NotFoundResult));
+    }
 
-        var deleting = CreateController(context, manager.Object);
-        var deleteResult = await deleting.DeleteConfirmed(patient.Id);
+    [TestMethod]
+    public async Task DeleteConfirmed_RemovesPatientAndDependentRecords()
+    {
+        await using var context = CreateContext();
+        var (_, patient, _) = await SeedAsync(context);
+        await SeedPatientDependenciesAsync(context, patient.Id);
+        var admin = new Administrator { Id = "admin", Ime = "Sara", Prezime = "Admin" };
+        var manager = CreateManager();
+        manager.Setup(m => m.GetUserAsync(It.IsAny<ClaimsPrincipal>())).ReturnsAsync(admin);
+
+        var deleteResult = await CreateController(context, manager.Object).DeleteConfirmed(patient.Id);
+
         Assert.IsInstanceOfType(deleteResult, typeof(RedirectToActionResult));
         Assert.IsNull(await context.Pacijenti.FindAsync(patient.Id));
         Assert.AreEqual(0, await context.Terapije.CountAsync());
@@ -94,6 +96,19 @@ public class PacijentsControllerTests : UnitTestBase
         Assert.AreEqual(0, await context.Notifikacije.CountAsync());
         Assert.AreEqual(0, await context.Zahtjevi.CountAsync());
         Assert.AreEqual(0, await context.Tickets.CountAsync());
+    }
+
+    private static async Task SeedPatientDependenciesAsync(ApplicationDbContext context, string patientId)
+    {
+        var medicine = new Lijek { Naziv = "Lijek", Kategorija = "Test" };
+        var therapy = new Terapija { Naziv = "Terapija", PacijentId = patientId, Lijek = medicine, Pocetak = DateTime.Today, Kraj = DateTime.Today.AddDays(2), DnevnaDoza = 1, UkupanBrojDoza = 2, BrojDozaPoObnovi = 2, IntervalSati = 24 };
+        context.AddRange(medicine, therapy, new Ticket { KorisnikId = patientId, Naslov = "Pomoc", Opis = "Tekst" });
+        await context.SaveChangesAsync();
+        context.AddRange(
+            new TerapijskaDoza { TerapijaId = therapy.Id, RedniBroj = 1, VrijemeUzimanja = DateTime.Now, VrijemePodsjetnika = DateTime.Now.AddMinutes(-5), Status = StatusDoze.Cekanje },
+            new Notifikacija { TerapijaId = therapy.Id, Naziv = "N", Poruka = "P" },
+            new Zahtjev { TerapijaId = therapy.Id, Naziv = "Z", Sadrzaj = "S" });
+        await context.SaveChangesAsync();
     }
 
     private static async Task<(Ljekar First, Pacijent Patient, Ljekar Second)> SeedAsync(ApplicationDbContext context)
