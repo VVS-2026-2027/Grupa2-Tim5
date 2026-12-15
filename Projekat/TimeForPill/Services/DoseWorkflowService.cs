@@ -170,47 +170,78 @@ namespace TimeForPill.Services
         }
 
         private void QueueContactNotificationIfNeeded(
-            IReadOnlyList<TerapijskaDoza> missedStreak,
-            ICollection<ContactEmailNotification> emailJobs)
+    IReadOnlyList<TerapijskaDoza> missedStreak,
+    ICollection<ContactEmailNotification> emailJobs)
         {
             var missedCount = missedStreak.Count;
-            if (missedCount <= 0 ||
-                missedCount % 3 != 0)
+
+            if (missedCount <= 0 || missedCount % 3 != 0)
             {
                 return;
             }
 
             var markerDose = missedStreak[^1];
+
             if (markerDose.KontaktObavijestPoslana)
             {
                 return;
             }
 
-            var sample = markerDose;
-            var pacijent = sample.Terapija?.Pacijent;
+            var terapija = markerDose.Terapija;
+            var pacijent = terapija?.Pacijent;
             var kontaktEmail = pacijent?.KontaktOsoba?.Email;
+
             if (string.IsNullOrWhiteSpace(kontaktEmail))
             {
-                foreach (var doza in missedStreak)
-                {
-                    doza.KontaktObavijestPoslana = true;
-                }
-
+                MarkDosesAsNotified(missedStreak);
                 return;
             }
 
-            var imePrezime = $"{pacijent?.Ime} {pacijent?.Prezime}".Trim();
+            var imePrezime = FormatPatientName(pacijent!);
+
+            emailJobs.Add(BuildContactNotification(
+                missedStreak,
+                kontaktEmail,
+                imePrezime,
+                missedCount,
+                terapija!));
+        }
+
+        private static void MarkDosesAsNotified(
+            IReadOnlyList<TerapijskaDoza> missedStreak)
+        {
+            foreach (var doza in missedStreak)
+            {
+                doza.KontaktObavijestPoslana = true;
+            }
+        }
+
+        private static string FormatPatientName(Pacijent pacijent)
+        {
+            var imePrezime =
+                $"{pacijent.Ime} {pacijent.Prezime}".Trim();
+
             if (string.IsNullOrWhiteSpace(imePrezime))
             {
                 imePrezime = "Pacijent";
             }
 
-            emailJobs.Add(new ContactEmailNotification(
+            return imePrezime;
+        }
+
+        private static ContactEmailNotification BuildContactNotification(
+            IReadOnlyList<TerapijskaDoza> missedStreak,
+            string kontaktEmail,
+            string imePrezime,
+            int missedCount,
+            Terapija terapija)
+        {
+            return new ContactEmailNotification(
                 missedStreak.ToList(),
                 kontaktEmail,
                 "Upozorenje o terapiji",
                 $"Pacijent {imePrezime} je propustio {missedCount} uzastopnih doza terapije. Molimo provjerite njegovo stanje.",
-                sample.Terapija?.PacijentId));
+                terapija.PacijentId);
         }
 
         private async Task SendDoseReminderEmailsAsync(
