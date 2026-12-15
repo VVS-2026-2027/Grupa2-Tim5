@@ -1,4 +1,5 @@
-﻿using System;
+﻿
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -75,8 +76,27 @@ public class DoseWorkflowPerformanceTests
 
         var serviceType = typeof(DoseWorkflowService);
 
+        // Izbor verzije metode za mjerenje performansi.
+        string methodName =
+            Environment.GetEnvironmentVariable(
+                "DOSE_WORKFLOW_VARIANT")
+            ?? "QueueContactNotificationIfNeeded";
+
+        string[] allowedMethods =
+        {
+            "QueueContactNotificationIfNeeded0",
+            "QueueContactNotificationIfNeeded1",
+            "QueueContactNotificationIfNeeded2",
+            "QueueContactNotificationIfNeeded3",
+            "QueueContactNotificationIfNeeded"
+        };
+
+        Assert.IsTrue(
+            allowedMethods.Contains(methodName),
+            $"Nepoznata verzija metode: {methodName}");
+
         var method = serviceType.GetMethod(
-            "QueueContactNotificationIfNeeded",
+            methodName,
             BindingFlags.Instance | BindingFlags.NonPublic);
 
         Assert.IsNotNull(method);
@@ -115,6 +135,9 @@ public class DoseWorkflowPerformanceTests
                 call,
                 dosesParameter,
                 jobsParameter).Compile();
+
+        TestContext.WriteLine(
+            $"Method: {methodName}");
 
         // Zagrijavanje prije mjerenja.
         for (int i = 0; i < WarmupIterations; i++)
@@ -172,6 +195,9 @@ public class DoseWorkflowPerformanceTests
             "========================================");
 
         TestContext.WriteLine(
+            $"Method: {methodName}");
+
+        TestContext.WriteLine(
             $"Dose count: {doseCount}");
 
         TestContext.WriteLine(
@@ -200,7 +226,7 @@ public class DoseWorkflowPerformanceTests
         TestContext.WriteLine(
             "========================================");
 
-        // Provjera da metoda i dalje ispravno radi.
+        // Provjera rezultata odabrane metode.
         execute(doses, jobs);
 
         Assert.AreEqual(1, jobs.Count);
