@@ -1,0 +1,98 @@
+C:\Users\DT User\Desktop\Grupa2-Tim5>dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
+Restore complete (0.4s)
+  TimeForPill net8.0 succeeded (7.6s) → Projekat\TimeForPill\bin\Release\net8.0\TimeForPill.dll
+  TimeForPill.Tests net8.0 succeeded (0.9s) → Projekat\TimeForPill.Tests\bin\Release\net8.0\TimeForPill.Tests.dll
+A total of 1 test files matched the specified pattern.
+C:\Users\DT User\Desktop\Grupa2-Tim5\Projekat\TimeForPill.Tests\bin\Release\net8.0\TimeForPill.Tests.dll
+  Passed MeasureNotificationPerformance (3) [625 ms]
+  Standard Output Messages:
+
+
+ TestContext Messages:
+ Method: QueueContactNotificationIfNeeded
+ Run 1: 29.925 ms, 40001072 bytes
+ Run 2: 28.798 ms, 40000536 bytes
+ Run 3: 29.166 ms, 40000536 bytes
+ Run 4: 31.192 ms, 40000536 bytes
+ Run 5: 27.618 ms, 40000536 bytes
+ ========================================
+ Method: QueueContactNotificationIfNeeded
+ Dose count: 3
+ Iterations: 100000
+ Warmup iterations: 10000
+ Repetitions: 5
+ Median time: 29.166 ms
+ Time per call: 291.66 ns
+ Allocated memory: 40000536 bytes
+ Allocated per call: 400.01 bytes
+ ========================================
+
+
+  Passed MeasureNotificationPerformance (30) [190 ms]
+  Standard Output Messages:
+
+
+ TestContext Messages:
+ Method: QueueContactNotificationIfNeeded
+ Run 1: 29.171 ms, 61601072 bytes
+ Run 2: 30.323 ms, 61601072 bytes
+ Run 3: 33.702 ms, 61600536 bytes
+ Run 4: 35.968 ms, 61600536 bytes
+ Run 5: 30.454 ms, 61601072 bytes
+ ========================================
+ Method: QueueContactNotificationIfNeeded
+ Dose count: 30
+ Iterations: 100000
+ Warmup iterations: 10000
+ Repetitions: 5
+ Median time: 30.454 ms
+ Time per call: 304.54 ns
+ Allocated memory: 61601072 bytes
+ Allocated per call: 616.01 bytes
+ ========================================
+
+
+  Passed MeasureNotificationPerformance (300) [278 ms]
+  Standard Output Messages:
+
+
+ TestContext Messages:
+ Method: QueueContactNotificationIfNeeded
+ Run 1: 46.811 ms, 277601072 bytes
+ Run 2: 52.704 ms, 277600536 bytes
+ Run 3: 48.729 ms, 277600536 bytes
+ Run 4: 53.004 ms, 277600536 bytes
+ Run 5: 53.215 ms, 277601072 bytes
+ ========================================
+ Method: QueueContactNotificationIfNeeded
+ Dose count: 300
+ Iterations: 100000
+ Warmup iterations: 10000
+ Repetitions: 5
+ Median time: 52.704 ms
+ Time per call: 527.04 ns
+ Allocated memory: 277600536 bytes
+ Allocated per call: 2776.01 bytes
+ ========================================
+
+
+
+Test Run Successful.
+Total tests: 3
+     Passed: 3
+ Total time: 4.0630 Seconds
+  TimeForPill.Tests test net8.0 succeeded (4.3s)
+
+Test summary: total: 3, failed: 0, succeeded: 3, skipped: 0, duration: 4.3s
+Build succeeded in 13.6s
+
+C:\Users\DT User\Desktop\Grupa2-Tim5>dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release
+Restore complete (0.1s)
+  TimeForPill net8.0 succeeded (0.2s) → Projekat\TimeForPill\bin\Release\net8.0\TimeForPill.dll
+  TimeForPill.Tests net8.0 succeeded (0.1s) → Projekat\TimeForPill.Tests\bin\Release\net8.0\TimeForPill.Tests.dll
+  TimeForPill.Tests test net8.0 succeeded (4.7s)
+
+Test summary: total: 167, failed: 0, succeeded: 167, skipped: 0, duration: 4.7s
+Build succeeded in 5.3s
+
+C:\Users\DT User\Desktop\Grupa2-Tim5>notepad "dodatak_izvjestaju\RejhanGoralija\Performanse_Baseline_RejhanGoralija.txt"
