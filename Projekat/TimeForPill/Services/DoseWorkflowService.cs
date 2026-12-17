@@ -244,6 +244,224 @@ namespace TimeForPill.Services
                 terapija.PacijentId);
         }
 
+        #region Rejhan Goralija - Code tuning verzije
+
+        // Verzija 0 - originalna metoda
+        private void QueueContactNotificationIfNeeded0(
+            IReadOnlyList<TerapijskaDoza> missedStreak,
+            ICollection<ContactEmailNotification> emailJobs)
+        {
+            var missedCount = missedStreak.Count;
+
+            if (missedCount <= 0 ||
+                missedCount % 3 != 0)
+            {
+                return;
+            }
+
+            var markerDose = missedStreak[^1];
+
+            if (markerDose.KontaktObavijestPoslana)
+            {
+                return;
+            }
+
+            var sample = markerDose;
+            var pacijent = sample.Terapija?.Pacijent;
+            var kontaktEmail = pacijent?.KontaktOsoba?.Email;
+
+            if (string.IsNullOrWhiteSpace(kontaktEmail))
+            {
+                foreach (var doza in missedStreak)
+                {
+                    doza.KontaktObavijestPoslana = true;
+                }
+
+                return;
+            }
+
+            var imePrezime =
+                $"{pacijent?.Ime} {pacijent?.Prezime}".Trim();
+
+            if (string.IsNullOrWhiteSpace(imePrezime))
+            {
+                imePrezime = "Pacijent";
+            }
+
+            emailJobs.Add(new ContactEmailNotification(
+                missedStreak.ToList(),
+                kontaktEmail,
+                "Upozorenje o terapiji",
+                $"Pacijent {imePrezime} je propustio {missedCount} uzastopnih doza terapije. Molimo provjerite njegovo stanje.",
+                sample.Terapija?.PacijentId));
+        }
+
+        // Verzija 1 - eliminacija redundantnih provjera
+        private void QueueContactNotificationIfNeeded1(
+            IReadOnlyList<TerapijskaDoza> missedStreak,
+            ICollection<ContactEmailNotification> emailJobs)
+        {
+            var missedCount = missedStreak.Count;
+
+            if (missedCount <= 0 ||
+                missedCount % 3 != 0)
+            {
+                return;
+            }
+
+            var markerDose = missedStreak[^1];
+
+            if (markerDose.KontaktObavijestPoslana)
+            {
+                return;
+            }
+
+            var sample = markerDose;
+            var pacijent = sample.Terapija?.Pacijent;
+            var kontaktEmail = pacijent?.KontaktOsoba?.Email;
+
+            if (string.IsNullOrWhiteSpace(kontaktEmail))
+            {
+                foreach (var doza in missedStreak)
+                {
+                    doza.KontaktObavijestPoslana = true;
+                }
+
+                return;
+            }
+
+            var imePrezime =
+                $"{pacijent!.Ime} {pacijent.Prezime}".Trim();
+
+            if (string.IsNullOrWhiteSpace(imePrezime))
+            {
+                imePrezime = "Pacijent";
+            }
+
+            emailJobs.Add(new ContactEmailNotification(
+                missedStreak.ToList(),
+                kontaktEmail,
+                "Upozorenje o terapiji",
+                $"Pacijent {imePrezime} je propustio {missedCount} uzastopnih doza terapije. Molimo provjerite njegovo stanje.",
+                sample.Terapija!.PacijentId));
+        }
+
+        // Verzija 2 - optimizacija pristupa podacima
+        private void QueueContactNotificationIfNeeded2(
+            IReadOnlyList<TerapijskaDoza> missedStreak,
+            ICollection<ContactEmailNotification> emailJobs)
+        {
+            var missedCount = missedStreak.Count;
+
+            if (missedCount <= 0 ||
+                missedCount % 3 != 0)
+            {
+                return;
+            }
+
+            var markerDose = missedStreak[^1];
+
+            if (markerDose.KontaktObavijestPoslana)
+            {
+                return;
+            }
+
+            var terapija = markerDose.Terapija;
+            var pacijent = terapija?.Pacijent;
+            var kontaktEmail = pacijent?.KontaktOsoba?.Email;
+
+            if (string.IsNullOrWhiteSpace(kontaktEmail))
+            {
+                foreach (var doza in missedStreak)
+                {
+                    doza.KontaktObavijestPoslana = true;
+                }
+
+                return;
+            }
+
+            var imePrezime =
+                $"{pacijent!.Ime} {pacijent.Prezime}".Trim();
+
+            if (string.IsNullOrWhiteSpace(imePrezime))
+            {
+                imePrezime = "Pacijent";
+            }
+
+            emailJobs.Add(new ContactEmailNotification(
+                missedStreak.ToList(),
+                kontaktEmail,
+                "Upozorenje o terapiji",
+                $"Pacijent {imePrezime} je propustio {missedCount} uzastopnih doza terapije. Molimo provjerite njegovo stanje.",
+                terapija!.PacijentId));
+        }
+
+        // Verzija 3 - eksperimentalna optimizacija stringova
+        private void QueueContactNotificationIfNeeded3(
+            IReadOnlyList<TerapijskaDoza> missedStreak,
+            ICollection<ContactEmailNotification> emailJobs)
+        {
+            var missedCount = missedStreak.Count;
+
+            if (missedCount <= 0 ||
+                missedCount % 3 != 0)
+            {
+                return;
+            }
+
+            var markerDose = missedStreak[^1];
+
+            if (markerDose.KontaktObavijestPoslana)
+            {
+                return;
+            }
+
+            var terapija = markerDose.Terapija;
+            var pacijent = terapija?.Pacijent;
+            var kontaktEmail = pacijent?.KontaktOsoba?.Email;
+
+            if (string.IsNullOrWhiteSpace(kontaktEmail))
+            {
+                foreach (var doza in missedStreak)
+                {
+                    doza.KontaktObavijestPoslana = true;
+                }
+
+                return;
+            }
+
+            var ime = pacijent!.Ime;
+            var prezime = pacijent.Prezime;
+
+            string imePrezime;
+
+            if (string.IsNullOrWhiteSpace(ime))
+            {
+                imePrezime = string.IsNullOrWhiteSpace(prezime)
+                    ? "Pacijent"
+                    : prezime.Trim();
+            }
+            else if (string.IsNullOrWhiteSpace(prezime))
+            {
+                imePrezime = ime.Trim();
+            }
+            else
+            {
+                imePrezime = string.Concat(
+                    ime, " ", prezime).Trim();
+            }
+
+            emailJobs.Add(new ContactEmailNotification(
+                missedStreak.ToList(),
+                kontaktEmail,
+                "Upozorenje o terapiji",
+                $"Pacijent {imePrezime} je propustio {missedCount} uzastopnih doza terapije. Molimo provjerite njegovo stanje.",
+                terapija!.PacijentId));
+        }
+
+        #endregion
+
+
         private async Task SendDoseReminderEmailsAsync(
             IReadOnlyList<DoseReminderEmail> emailJobs)
         {
