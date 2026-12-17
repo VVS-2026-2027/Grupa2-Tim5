@@ -199,24 +199,10 @@ namespace TimeForPill.Services
                 return;
             }
 
-            var ime = pacijent!.Ime;
-            var prezime = pacijent.Prezime;
-
-            string imePrezime;
-
-            if (string.IsNullOrWhiteSpace(ime))
+            var imePrezime = $"{pacijent!.Ime} {pacijent.Prezime}".Trim();
+            if (string.IsNullOrWhiteSpace(imePrezime))
             {
-                imePrezime = string.IsNullOrWhiteSpace(prezime)
-                    ? "Pacijent"
-                    : prezime.Trim();
-            }
-            else if (string.IsNullOrWhiteSpace(prezime))
-            {
-                imePrezime = ime.Trim();
-            }
-            else
-            {
-                imePrezime = string.Concat(ime, " ", prezime).Trim();
+                imePrezime = "Pacijent";
             }
 
             emailJobs.Add(new ContactEmailNotification(
