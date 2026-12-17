@@ -293,10 +293,9 @@ izvršnog koda.
 
 **Zaključak analize**
 
-Odabrana metoda zadovoljava zahtjev minimalne
-ciklomatske kompleksnosti i predstavlja odgovarajućeg
-kandidata za white box testiranje, code tuning
-i refaktoring.
+Odabrana metoda zadovoljava zahtjeve projektnog
+zadatka i predstavlja odgovarajućeg kandidata za
+white box testiranje, code tuning i refaktoring.
 
 Dobijene početne metrike koristit će se kao osnova
 za poređenje s rezultatima nakon primjene
@@ -439,7 +438,8 @@ linijama izvornog koda:
 | 202 | 2/4 | 2 |
 | 208 | 1/2 | 1 |
 
-Na liniji 202 koriste se operatori uslovnog pristupa:
+Na liniji 202 koriste se operatori uslovnog
+pristupa:
 
 `pacijent?.Ime`
 
@@ -510,7 +510,6 @@ Napisani testovi koristit će se za provjeru
 očuvanja funkcionalnosti tokom optimizacije
 i refaktoringa odabrane metode.
 
----
 
 ## 3. Code tuning
 
@@ -570,7 +569,7 @@ zauzetost radne memorije računara.
 Sva tri scenarija mjerenja uspješno su izvršena.
 
 Povećanjem broja doza povećava se vrijeme izvršavanja
-i količina alocirane memorije u ovom mjerenju.
+i količina alocirane memorije.
 
 Rezultati predstavljaju početne vrijednosti za
 poređenje sa optimiziranom verzijom metode.
@@ -583,9 +582,6 @@ generalizirati na sve puteve izvršavanja metode.
 
 Primijenjene su i eksperimentalno ispitane tri
 različite tehnike optimizacije programskog koda.
-
-Izmjene su primjenjivane iterativno. Svaka naredna
-verzija uključuje prethodno primijenjene optimizacije.
 
 #### 3.3.1. Eliminacija redundantnih provjera
 
@@ -620,10 +616,6 @@ Prethodna analiza kontrolnog toka pokazala je
 da su ove tri provjere redundantne, uz pretpostavku
 da se ulazni objekti ne mijenjaju tokom izvršavanja
 metode.
-
-Operator `!` služi za potiskivanje upozorenja
-kompajlera vezanih za nullable reference.
-On sam po sebi ne izvršava provjeru null vrijednosti.
 
 Eliminacijom redundantnih provjera smanjuje se
 broj grananja i pojednostavljuje kontrolni tok.
@@ -728,10 +720,7 @@ imena ili prezimena, tako da potencijalna korist
 u tim scenarijima nije eksperimentalno potvrđena.
 
 Zbog navedenih razloga treća tehnika nije
-zadržana u aktivnoj verziji metode.
-
-Eksperimentalna implementacija je ipak sačuvana
-kao numerisana verzija metode radi reprodukcije mjerenja.
+zadržana u konačnoj verziji metode.
 
 ### 3.4. Poređenje pojedinačnih optimizacija
 
@@ -745,17 +734,13 @@ izraženo u nanosekundama:
 | Optimizacije 1 i 2 | 221.59 | 237.78 | 380.84 |
 | Optimizacije 1, 2 i 3 | 529.56 | 142.25 | 428.94 |
 | Ponovljeno mjerenje svih triju | 227.80 | 415.77 | 405.68 |
-| Konačna optimizirana verzija | 229.95 | 217.82 | 328.79 |
-
-Rezultati mjerenja vremena i alocirane memorije
-nakon pojedinačnih optimizacija prikazani su i na
-pripadajućim slikama u sekciji 3.3.
+| Konačna verzija | 229.95 | 217.82 | 328.79 |
 
 Na osnovu analize odlučeno je zadržati prve
 dvije tehnike optimizacije.
 
 Treća tehnika eksperimentalno je ispitana,
-ali nije zadržana u aktivnoj implementaciji.
+ali nije zadržana u konačnoj implementaciji.
 
 ### 3.5. Performanse nakon optimizacije
 
@@ -780,7 +765,7 @@ P = \frac{T_{prije}-T_{poslije}}{T_{prije}}
 $$
 
 | Broj doza | Prije (ns) | Poslije (ns) | Smanjenje vremena |
-|---:|---:|---:|---:|
+|---|---:|---:|---:|
 | 3 | 282.60 | 229.95 | 18.63% |
 | 30 | 293.72 | 217.82 | 25.84% |
 | 300 | 369.91 | 328.79 | 11.12% |
@@ -842,8 +827,8 @@ postojećim white box testovima.
 
 ### 3.8. Provjera funkcionalnosti
 
-Nakon odabira konačne optimizirane verzije
-pokrenuti su svi testovi projekta u Release konfiguraciji.
+Nakon odabira konačne verzije pokrenuti su svi
+testovi projekta u Release konfiguraciji.
 
 | Parametar | Rezultat |
 |---|---:|
@@ -866,8 +851,8 @@ obuhvaćene testovima.
 Eksperimentalno su ispitane tri različite
 tehnike code tuning-a.
 
-Prve dvije tehnike zadržane su u aktivnoj
-implementaciji, dok treća nije zadržana zbog
+Prve dvije tehnike zadržane su u konačnoj
+implementaciji, dok je treća odbačena zbog
 nedovoljno uvjerljivih rezultata mjerenja
 i povećanja složenosti koda.
 
@@ -877,152 +862,13 @@ Ostvareni rezultati:
 - Smanjenje kompleksnosti za 23.08%.
 - Line Coverage od 100%.
 - Povećanje Branch Coverage sa 87.5% na 100%.
-- Kraće izmjereno vrijeme izvršavanja u sva tri završna scenarija.
+- Kraće izmjereno vrijeme izvršavanja u sva tri
+  završna scenarija.
 - Praktično nepromijenjena alocirana memorija.
 - Uspješno izvršavanje svih 167 testnih slučajeva.
 
 Optimizirana metoda predstavlja polaznu verziju
 za narednu fazu projekta, odnosno refaktoring.
-
-### 3.10. Numerisane verzije metode i ponovljivost mjerenja
-
-U skladu sa zahtjevima projektnog zadatka, pojedinačne
-faze optimizacije sačuvane su kao zasebne numerisane
-metode unutar klase `DoseWorkflowService`.
-
-Lokacija izvornog koda:
-
-`Projekat/TimeForPill/Services/DoseWorkflowService.cs`
-
-| Metoda | Opis implementacije |
-|---|---|
-| `QueueContactNotificationIfNeeded0()` | Originalna metoda, bez optimizacija |
-| `QueueContactNotificationIfNeeded1()` | Prva tehnika – eliminacija redundantnih provjera |
-| `QueueContactNotificationIfNeeded2()` | Prva i druga tehnika – ponovno korištenje reference na terapiju |
-| `QueueContactNotificationIfNeeded3()` | Sve tri tehnike – uključujući optimizaciju stringova |
-| `QueueContactNotificationIfNeeded()` | Aktivna refaktorisana metoda sa zadržane prve dvije optimizacije |
-
-Verzije su kumulativne, što znači da svaka sljedeća
-numerisana verzija uključuje prethodno primijenjene
-optimizacije.
-
-Numerisane verzije grupisane su pomoću direktive
-`#region`, radi lakše organizacije izvornog koda.
-
-Metode sa numeričkim sufiksima služe za reprodukciju
-eksperimenata i pojedinačno mjerenje performansi.
-
-Redovni tok aplikacije koristi konačnu refaktorisanu
-metodu bez numeričkog sufiksa.
-
-Treća tehnika sačuvana je u verziji 3 iako nije
-prihvaćena u aktivnoj implementaciji.
-
-#### Odabir verzije za mjerenje performansi
-
-Testna klasa `DoseWorkflowPerformanceTests` prilagođena
-je tako da omogućava izbor metode pomoću varijable
-okruženja `DOSE_WORKFLOW_VARIANT`.
-
-Izbor metode vrši se pomoću Reflection mehanizma,
-dok se delegat priprema prije početka mjerenja.
-
-Ako varijabla nije postavljena, podrazumijevano se
-mjeri konačna refaktorisana metoda.
-
-#### Pokretanje originalne verzije
-
-```powershell
-$env:DOSE_WORKFLOW_VARIANT = "QueueContactNotificationIfNeeded0"
-
-dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
-```
-
-#### Pokretanje prve optimizacije
-
-```powershell
-$env:DOSE_WORKFLOW_VARIANT = "QueueContactNotificationIfNeeded1"
-
-dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
-```
-
-#### Pokretanje druge optimizacije
-
-```powershell
-$env:DOSE_WORKFLOW_VARIANT = "QueueContactNotificationIfNeeded2"
-
-dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
-```
-
-#### Pokretanje treće optimizacije
-
-```powershell
-$env:DOSE_WORKFLOW_VARIANT = "QueueContactNotificationIfNeeded3"
-
-dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
-```
-
-#### Pokretanje konačne refaktorisane metode
-
-```powershell
-Remove-Item Env:DOSE_WORKFLOW_VARIANT -ErrorAction SilentlyContinue
-
-dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release --filter "TestCategory=Performance" --logger "console;verbosity=detailed"
-```
-
-#### Rezultati ponovljenog testiranja svih verzija
-
-Nakon uvođenja numerisanih metoda izvršeno je
-ponovljeno mjerenje svih pet implementacija.
-
-Za svaku verziju korištena su tri scenarija:
-
-- 3 propuštene doze;
-- 30 propuštenih doza;
-- 300 propuštenih doza.
-
-| Verzija | Ukupno scenarija | Uspješni | Neuspješni |
-|---|---:|---:|---:|
-| Originalna – 0 | 3 | 3 | 0 |
-| Prva optimizacija – 1 | 3 | 3 | 0 |
-| Druga optimizacija – 2 | 3 | 3 | 0 |
-| Treća optimizacija – 3 | 3 | 3 | 0 |
-| Konačna refaktorisana metoda | 3 | 3 | 0 |
-| **Ukupno kroz pet pokretanja** | **15** | **15** | **0** |
-
-Riječ je o 15 izvršavanja tri postojeća parametrizirana
-scenarija mjerenja, a ne o 15 novih unit testova.
-
-Primjer ponovljenog mjerenja originalne verzije:
-
-| Broj doza | Medijan vremena (ms) | Vrijeme po pozivu (ns) | Alocirana memorija po pozivu (B) |
-|---:|---:|---:|---:|
-| 3 | 46.665 | 466.65 | 400.01 |
-| 30 | 50.989 | 509.89 | 640.01 |
-| 300 | 74.852 | 748.52 | 2776.01 |
-
-Rezultati predstavljaju dodatno mjerenje nakon
-uvođenja numerisanih verzija. Ne zamjenjuju prethodno
-zabilježene rezultate originalne metode.
-
-Za poređenje pojedinačnih optimizacija koriste se
-prethodno zabilježena mjerenja i pripadajuće slike
-u sekcijama 3.2–3.5.
-
-Numeričke vrijednosti ostalih ponovljenih mjerenja
-nisu prikazane u ovoj dodatnoj tabeli.
-
-Prolazak performance testova potvrđuje da je mjerenje
-izvršeno i da je za testirane ulaze formirana jedna
-obavijest. Ne predstavlja dokaz ubrzanja niti zamjenjuje
-zasebno white box testiranje.
-
-Ranije izmjerene Code Metrics i Code Coverage vrijednosti
-odnose se na tadašnju aktivnu implementaciju odabrane
-metode i njene pomoćne metode, a ne na ukupnu klasu nakon
-dodavanja numerisanih verzija.
-
----
 
 ## 4. Refaktoring
 
@@ -1122,47 +968,6 @@ obavijesti iz glavne metode.
 Izdvajanjem navedenih metoda glavna metoda
 postaje preglednija i jednostavnija za održavanje.
 
-#### 4.2.4. Povezivanje izmjena sa kriterijima checkliste za refaktoring
-
-Primijenjene promjene mogu se povezati sa sljedećim
-uobičajenim kriterijima pregleda i refaktoringa koda:
-
-| Kriterij refaktoringa | Primijenjena promjena | Efekat |
-|---|---|---|
-| Duga ili složena metoda – Extract Method | Izdvajanje `MarkDosesAsNotified()` | Izdvajanje logike petlje iz glavne metode |
-| Više odgovornosti – Extract Method | Izdvajanje `FormatPatientName()` | Odvajanje logike formatiranja imena |
-| Izdvajanje samostalne logičke cjeline – Extract Method | Izdvajanje `BuildContactNotification()` | Odvajanje logike kreiranja obavijesti |
-
-Povezanost izdvojenih metoda sa izmjerenim metrikama:
-
-| Promjena | Cyclomatic Complexity izdvojene metode | Maintainability Index | Class Coupling |
-|---|---:|---:|---:|
-| MarkDosesAsNotified | 2 | 86 | 2 |
-| FormatPatientName | 2 | 75 | 1 |
-| BuildContactNotification | 1 | 88 | 7 |
-
-Zajednički utjecaj svih primijenjenih promjena
-na glavnu metodu:
-
-| Metrika | Prije refaktoringa | Nakon refaktoringa |
-|---|---:|---:|
-| Cyclomatic Complexity | 10 | 8 |
-| Maintainability Index | 55 | 59 |
-| Class Coupling | 11 | 8 |
-| Lines of Source Code | 50 | 37 |
-| Lines of Executable Code | 14 | 10 |
-
-Metrike su izmjerene nakon svih triju izdvajanja.
-
-Pojedinačni utjecaj svakog izdvajanja na glavnu
-metodu nije zasebno mjeren, pa se prikazano poboljšanje
-glavne metode posmatra kao zajednički rezultat
-primijenjenih promjena.
-
-Navedeni kriteriji predstavljaju opisna povezivanja
-s uobičajenim pravilima refaktoringa, a ne doslovne
-nazive ili brojeve stavki predmetne checkliste.
-
 ### 4.3. Code Metrics analiza nakon refaktoringa
 
 Nakon refaktoringa ponovo je izvršena analiza
@@ -1230,19 +1035,14 @@ Korištena je postojeća testna klasa
 
 ![Code Coverage nakon refaktoringa](Slike/CodeCoverage_NakonRefaktoringa_RejhanGoralija.png)
 
-Sve četiri analizirane metode ostvaruju 100%
-pokrivenost linija programskog koda.
+Sve četiri metode ostvaruju 100% pokrivenost
+linija programskog koda.
 
 Metode koje sadrže grananja ostvaruju
 100% pokrivenost grana.
 
 Metoda BuildContactNotification ne sadrži
 uslovna grananja.
-
-Navedene vrijednosti odnose se na aktivnu
-refaktorisanu implementaciju i tri pomoćne metode,
-a ne na ukupnu pokrivenost klase nakon dodavanja
-numerisanih eksperimentalnih verzija.
 
 ### 4.5. Performanse nakon refaktoringa
 
@@ -1308,38 +1108,6 @@ Svi testni slučajevi uspješno su izvršeni,
 čime je potvrđeno očuvanje funkcionalnosti
 obuhvaćene postojećim testovima.
 
-Nakon dodavanja numerisanih verzija metoda i
-prilagođavanja performance testova izvršeno je
-dodatno završno testiranje.
-
-Prije pokretanja svih testova uklonjena je varijabla
-okruženja koja služi za pojedinačni izbor metode.
-
-Korištene su sljedeće komande:
-
-```powershell
-Remove-Item Env:DOSE_WORKFLOW_VARIANT -ErrorAction SilentlyContinue
-
-dotnet test Projekat/TimeForPill.Tests/TimeForPill.Tests.csproj -c Release
-```
-
-Rezultati ponovljenog završnog testiranja:
-
-| Parametar | Rezultat |
-|---|---:|
-| Postojeći testovi projekta | 136 |
-| Novi white box testovi | 28 |
-| Testovi performansi | 3 |
-| **Ukupan broj testova** | **167** |
-| **Uspješni testovi** | **167** |
-| Neuspješni testovi | 0 |
-| Uspješnost | 100% |
-
-Ponovljenim završnim testiranjem potvrđeno je da
-dodavanje numerisanih verzija i prilagođavanje
-performance testova nije narušilo funkcionalnost
-obuhvaćenu postojećim testovima.
-
 ### 4.7. Zaključak refaktoringa
 
 Primjenom Extract Method tehnike ostvarena je
@@ -1371,7 +1139,7 @@ Realizirane su četiri cjeline:
 3. Code tuning.
 4. Refaktoring.
 
-### 5.1. Završno poređenje rezultata
+### Završno poređenje rezultata
 
 | Metrika glavne metode | Original | Code tuning | Refaktoring |
 |---|---:|---:|---:|
@@ -1383,66 +1151,8 @@ Realizirane su četiri cjeline:
 | Line Coverage | 100% | 100% | 100% |
 | Branch Coverage | 87.5% | 100% | 100% |
 
-Ukupno smanjenje ciklomatske kompleksnosti glavne
-metode iznosi:
-
-$$
-\frac{13-8}{13}\cdot100 = 38.46\%
-$$
-
-Povećanje Maintainability Index metrike iznosi
-četiri indeksna boda, sa 55 na 59.
-
-Pokrivenost grana povećana je sa 87,5% na 100%,
-odnosno za 12,5 procentnih poena.
-
-### 5.2. Organizacija implementacije i dokumentacije
-
-Izvorni kod analizirane metode i njenih numerisanih
-verzija nalazi se u fajlu:
-
-`Projekat/TimeForPill/Services/DoseWorkflowService.cs`
-
-White box testovi nalaze se u fajlu:
-
-`Projekat/TimeForPill.Tests/DoseWorkflowWhiteBoxTests.cs`
-
-Testovi performansi nalaze se u fajlu:
-
-`Projekat/TimeForPill.Tests/DoseWorkflowPerformanceTests.cs`
-
-Individualna dokumentacija organizirana je na sljedeći način:
-
-```text
-ProjektniZadatak2/
-└── RejhanGoralija/
-    ├── RejhanGoralija.md
-    └── Slike/
-```
-
-Folder `Slike` sadrži 26 slika kontrolnih grafova,
-rezultata Code Metrics analize, white box testiranja,
-Code Coverage analize i mjerenja performansi.
-
-Sve slike povezane su sa dokumentacijom pomoću
-relativnih putanja.
-
-Izmjene su organizirane na Git grani:
-
-`projekat-2`
-
-### 5.3. Konačni rezultati
-
-Ukupno je dodano:
-
-- 28 white box testnih slučajeva.
-- Tri parametrizirana scenarija mjerenja performansi.
-- Četiri zasebne numerisane verzije analizirane metode.
-- Tri pomoćne metode izdvojene refaktoringom.
-
-Sve četiri numerisane verzije i konačna refaktorisana
-metoda uspješno su prošle po tri scenarija mjerenja
-performansi.
+Ukupno je dodano 28 white box testnih slučajeva
+i tri scenarija mjerenja performansi.
 
 Završnim testiranjem potvrđeno je uspješno
 izvršavanje svih 167 testnih slučajeva.
@@ -1453,5 +1163,7 @@ podjela odgovornosti primjenom refaktoringa.
 
 Konačna implementacija ima jednostavniju glavnu
 metodu, bolju organizaciju i potpunu izmjerenu
-pokrivenost analiziranih aktivnih metoda, uz očuvanje
+pokrivenost analiziranih metoda, uz očuvanje
 funkcionalnosti obuhvaćenih testovima.
+
+
