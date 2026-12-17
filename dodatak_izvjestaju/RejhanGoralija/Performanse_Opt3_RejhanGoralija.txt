@@ -1,0 +1,84 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  TimeForPill -> C:\Users\DT User\Desktop\Grupa2-Tim5\Projekat\TimeForPill\bin\Release\net8.0\TimeForPill.dll
+  TimeForPill.Tests -> C:\Users\DT User\Desktop\Grupa2-Tim5\Projekat\TimeForPill.Tests\bin\Release\net8.0\TimeForPill.Tests.dll
+Test run for C:\Users\DT User\Desktop\Grupa2-Tim5\Projekat\TimeForPill.Tests\bin\Release\net8.0\TimeForPill.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+C:\Users\DT User\Desktop\Grupa2-Tim5\Projekat\TimeForPill.Tests\bin\Release\net8.0\TimeForPill.Tests.dll
+  Passed MeasureNotificationPerformance (3) [386 ms]
+  Standard Output Messages:
+ 
+ 
+ TestContext Messages:
+ Method: QueueContactNotificationIfNeeded
+ Run 1: 51.169 ms, 40001072 bytes
+ Run 2: 31.520 ms, 40000536 bytes
+ Run 3: 36.102 ms, 40001072 bytes
+ Run 4: 36.086 ms, 40001072 bytes
+ Run 5: 47.114 ms, 40334880 bytes
+ ========================================
+ Method: QueueContactNotificationIfNeeded
+ Dose count: 3
+ Iterations: 100000
+ Warmup iterations: 10000
+ Repetitions: 5
+ Median time: 36.102 ms
+ Time per call: 361.02 ns
+ Allocated memory: 40001072 bytes
+ Allocated per call: 400.01 bytes
+ ========================================
+
+
+  Passed MeasureNotificationPerformance (30) [263 ms]
+  Standard Output Messages:
+ 
+ 
+ TestContext Messages:
+ Method: QueueContactNotificationIfNeeded
+ Run 1: 65.416 ms, 64001072 bytes
+ Run 2: 40.300 ms, 64001072 bytes
+ Run 3: 50.932 ms, 64001072 bytes
+ Run 4: 54.702 ms, 63168888 bytes
+ Run 5: 24.995 ms, 61600536 bytes
+ ========================================
+ Method: QueueContactNotificationIfNeeded
+ Dose count: 30
+ Iterations: 100000
+ Warmup iterations: 10000
+ Repetitions: 5
+ Median time: 50.932 ms
+ Time per call: 509.32 ns
+ Allocated memory: 64001072 bytes
+ Allocated per call: 640.01 bytes
+ ========================================
+
+
+  Passed MeasureNotificationPerformance (300) [197 ms]
+  Standard Output Messages:
+ 
+ 
+ TestContext Messages:
+ Method: QueueContactNotificationIfNeeded
+ Run 1: 46.117 ms, 277601072 bytes
+ Run 2: 30.147 ms, 277600536 bytes
+ Run 3: 26.395 ms, 277601072 bytes
+ Run 4: 36.269 ms, 277601072 bytes
+ Run 5: 39.959 ms, 277601072 bytes
+ ========================================
+ Method: QueueContactNotificationIfNeeded
+ Dose count: 300
+ Iterations: 100000
+ Warmup iterations: 10000
+ Repetitions: 5
+ Median time: 36.269 ms
+ Time per call: 362.69 ns
+ Allocated memory: 277601072 bytes
+ Allocated per call: 2776.01 bytes
+ ========================================
+
+
+
+Test Run Successful.
+Total tests: 3
+     Passed: 3
+ Total time: 1.6618 Seconds
