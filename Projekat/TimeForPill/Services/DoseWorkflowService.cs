@@ -199,7 +199,7 @@ namespace TimeForPill.Services
                 return;
             }
 
-            var imePrezime = $"{pacijent?.Ime} {pacijent?.Prezime}".Trim();
+            var imePrezime = $"{pacijent!.Ime} {pacijent.Prezime}".Trim();
             if (string.IsNullOrWhiteSpace(imePrezime))
             {
                 imePrezime = "Pacijent";
@@ -210,7 +210,7 @@ namespace TimeForPill.Services
                 kontaktEmail,
                 "Upozorenje o terapiji",
                 $"Pacijent {imePrezime} je propustio {missedCount} uzastopnih doza terapije. Molimo provjerite njegovo stanje.",
-                sample.Terapija?.PacijentId));
+                sample.Terapija!.PacijentId));
         }
 
         private async Task SendDoseReminderEmailsAsync(
