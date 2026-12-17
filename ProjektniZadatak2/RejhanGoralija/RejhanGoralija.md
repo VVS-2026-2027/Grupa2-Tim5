@@ -20,7 +20,7 @@ Aplikacija se uspješno kompajlira korištenjem .NET 8 SDK-a.
 
 **Početni commit ponovne realizacije:** `d5bbec0`
 
-Identičnost sadržaja izvornog koda u navedenim commitovima potvrđena je komandom `git diff --stat 32ba15e HEAD`.
+Identičnost sadržaja izvornog koda u navedenim commitovima potvrđena je komandom `git diff --stat 32ba15e d5bbec0`.
 
 Prije ponovne realizacije projekta izvršeno je kompajliranje aplikacije i pokretanje svih postojećih testova u Release konfiguraciji na Windows 11.
 
@@ -286,3 +286,229 @@ Pokrivenost grana iznosi 87,5%, zbog redundantnih provjera koje odgovaraju grana
 Navedene grane nisu izvodljive uz pretpostavku nepromijenjenih ulaznih objekata, jer prethodne provjere uzrokuju završetak izvršavanja metode kada nedostaju potrebni podaci.
 
 Ručnom analizom utvrđeno je da su obuhvaćene sve identificirane izvodljive grane i porodice putanja, dok automatski izmjerena pokrivenost grana ostaje 87,5%.
+
+
+---
+
+## 3. Code Tuning (Optimizacija performansi)
+
+**Alat korišten za mjerenje:** `Stopwatch` i `GC.GetAllocatedBytesForCurrentThread()`.
+
+Mjerenja su izvršena u Release konfiguraciji korištenjem MSTest okvira i .NET 8 SDK-a na operativnom sistemu Windows 11.
+
+Za svako mjerenje korišteno je:
+
+- 10.000 poziva za zagrijavanje.
+- 100.000 mjerenih poziva metode.
+- Pet ponavljanja.
+- Tri scenarija: 3, 30 i 300 propuštenih doza.
+- Medijan vremena izvršavanja i alocirane memorije.
+
+### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
+
+Rezultati vremena i memorije prikazani su redom za scenarije sa 3, 30 i 300 propuštenih doza, za ukupno 100.000 poziva metode.
+
+| Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja (ms) | Alocirana memorija (B) | McCabe ($V(G)$) | Indeks održavanja (MI) |
+| :--- | :---: | :--- | :---: | :---: | :---: | :---: |
+| **0. Baseline (prije tuninga)** | `b9f3169` | Početna implementacija metode bez optimizacija. | 29,166 / 30,454 / 52,704 | 40000536 / 61601072 / 277600536 | 13 | 55 |
+| **1. Eliminacija redundantnih provjera** | `de3d73e` | Uklonjene tri redundantne null provjere nakon provjere dostupnosti email adrese. | 39,613 / 16,030 / 34,442 | 40000536 / 61601072 / 277601072 | 10 | 55 |
+| **2. Optimizacija pristupa podacima** | `5c2f28c` | Referenca na objekat terapije pohranjena je u lokalnu varijablu radi ponovnog korištenja. | 23,301 / 22,630 / 31,587 | 40000536 / 61601072 / 277601072 | 10 | 55 |
+| **3. Optimizacija rada sa stringovima** | `0452184` | Uvedena je uslovna obrada imena i prezimena radi smanjenja nepotrebnih operacija spajanja stringova. | 36,102 / 50,932 / 36,269 | 40001072 / 64001072 / 277601072 | 12 | 52 |
+| **4. Konačna optimizirana implementacija** | `e67b19b` | Zadržane su prve dvije optimizacije, dok je treća odbačena. | 31,380 / 34,160 / 34,198 | 40001072 / 61601072 / 277601072 | 10 | 55 |
+
+Optimizacije su primjenjivane iterativno, pri čemu svaka naredna eksperimentalna verzija uključuje prethodne optimizacije.
+
+#### Poređenje Code Metrics rezultata
+
+| Metrika | Baseline | Optimizacija 1 | Optimizacija 2 | Optimizacija 3 | Konačna optimizacija |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| Ciklomatska kompleksnost | 13 | 10 | 10 | 12 | 10 |
+| Indeks održavanja | 55 | 55 | 55 | 52 | 55 |
+| Lines of Source Code | 43 | 43 | 43 | 57 | 43 |
+| Lines of Executable Code | 14 | 14 | 14 | 18 | 14 |
+| Class Coupling | 11 | 11 | 11 | 11 | 11 |
+
+Vrijednosti za pojedinačne optimizacije potvrđene su ponovljenim mjerenjem Code Metrics alatom nakon vraćanja odgovarajućih Git verzija metode.
+
+#### Dokazi mjerenja – Baseline
+
+[Novi tekstualni log mjerenja početne implementacije](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Baseline_RejhanGoralija.txt)
+
+![Performanse prije optimizacije 1](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Prije_1_RejhanGoralija.png)
+
+![Performanse prije optimizacije 2](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Prije_2_RejhanGoralija.png)
+
+#### Dokazi mjerenja – Optimizacija 1
+
+[Novi tekstualni log mjerenja prve optimizacije](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt1_RejhanGoralija.txt)
+
+![Performanse prve optimizacije 1](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt1_1_RejhanGoralija.png)
+
+![Performanse prve optimizacije 2](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt1_2_RejhanGoralija.png)
+
+![Code Metrics prve optimizacije](../../dodatak_izvjestaju/RejhanGoralija/CodeMetrics_Opt1_RejhanGoralija.png)
+
+#### Dokazi mjerenja – Optimizacija 2
+
+[Novi tekstualni log mjerenja druge optimizacije](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt2_RejhanGoralija.txt)
+
+![Performanse druge optimizacije 1](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt2_1_RejhanGoralija.png)
+
+![Performanse druge optimizacije 2](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt2_2_RejhanGoralija.png)
+
+![Code Metrics druge optimizacije](../../dodatak_izvjestaju/RejhanGoralija/CodeMetrics_Opt2_RejhanGoralija.png)
+
+#### Dokazi mjerenja – Optimizacija 3
+
+[Novi tekstualni log mjerenja treće optimizacije](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt3_RejhanGoralija.txt)
+
+![Performanse treće optimizacije 1](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt3_1_RejhanGoralija.png)
+
+![Performanse treće optimizacije 2](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt3_2_RejhanGoralija.png)
+
+![Prethodno ponovljeno mjerenje treće optimizacije 1](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt3_Ponovljeno_1_RejhanGoralija.png)
+
+![Prethodno ponovljeno mjerenje treće optimizacije 2](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Opt3_Ponovljeno_2_RejhanGoralija.png)
+
+![Code Metrics treće optimizacije](../../dodatak_izvjestaju/RejhanGoralija/CodeMetrics_Opt3_RejhanGoralija.png)
+
+#### Konačna optimizirana implementacija
+
+Za konačnu implementaciju zadržane su prve dvije optimizacije zbog jednostavnijeg kontrolnog toka i povoljnijih rezultata u odnosu na treću eksperimentalnu verziju.
+
+| Parametar | 3 doze | 30 doza | 300 doza |
+| :--- | :---: | :---: | :---: |
+| Početno vrijeme izvršavanja (ms) | 29,166 | 30,454 | 52,704 |
+| Konačno vrijeme izvršavanja (ms) | 31,380 | 34,160 | 34,198 |
+| Promjena vremena izvršavanja | +7,59% | +12,17% | -35,11% |
+| Alocirana memorija nakon optimizacije (B) | 40001072 | 61601072 | 277601072 |
+
+[Novi tekstualni log konačne optimizacije](../../dodatak_izvjestaju/RejhanGoralija/Performanse_KonacnaOptimizacija_RejhanGoralija.txt)
+
+![Performanse nakon optimizacije 1](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Poslije_1_RejhanGoralija.png)
+
+![Performanse nakon optimizacije 2](../../dodatak_izvjestaju/RejhanGoralija/Performanse_Poslije_2_RejhanGoralija.png)
+
+![Prethodno mjerenje Code Metrics nakon optimizacije](../../dodatak_izvjestaju/RejhanGoralija/CodeMetrics_Poslije_RejhanGoralija.png)
+
+![Code Coverage nakon optimizacije](../../dodatak_izvjestaju/RejhanGoralija/CodeCoverage_Poslije_RejhanGoralija.png)
+
+![Svi testovi nakon optimizacije](../../dodatak_izvjestaju/RejhanGoralija/SviTestovi_NakonOptimizacije_RejhanGoralija.png)
+
+Screenshotovi performansi predstavljaju dokaze prethodne realizacije, dok tekstualni logovi sadrže rezultate ponovljenih mjerenja korištenih u glavnim tabelama izvještaja.
+
+Vrijednosti LOC u tabeli zasnovane su na novom mjerenju druge optimizacije, koje iznosi 43 linije; prethodna verzija imala je drugačije formatiranje.
+
+#### Numerisane verzije analizirane metode
+
+| Metoda | Implementacija | Git hash odgovarajuće faze |
+| :--- | :--- | :---: |
+| `QueueContactNotificationIfNeeded0()` | Originalna implementacija | `b9f3169` |
+| `QueueContactNotificationIfNeeded1()` | Prva optimizacija | `de3d73e` |
+| `QueueContactNotificationIfNeeded2()` | Prva i druga optimizacija | `5c2f28c` |
+| `QueueContactNotificationIfNeeded3()` | Sve tri optimizacije | `0452184` |
+| `QueueContactNotificationIfNeeded()` | Aktivna refaktorisana implementacija | `56f99c2` |
+
+Numerisane verzije sačuvane su u konačnom izvornom kodu radi ponovljivosti mjerenja korištenjem varijable okruženja `DOSE_WORKFLOW_VARIANT`.
+
+Sve četiri numerisane verzije i aktivna metoda uspješno su prošle po tri scenarija mjerenja performansi, što predstavlja ukupno 15 uspješnih izvršavanja parametriziranih scenarija.
+
+[Izvorni kod analiziranih metoda](../../Projekat/TimeForPill/Services/DoseWorkflowService.cs)
+
+[Izvorni kod testova performansi](../../Projekat/TimeForPill.Tests/DoseWorkflowPerformanceTests.cs)
+
+### 3.2. Diskusija (Performanse vs. Kvalitet koda)
+
+**Git commit hash sa implementiranim promjenama:** `e67b19bfa73a508b3ab9b9d58f12e02f25250347`
+
+**Kratka analiza (maksimalno 4 rečenice):** U završnom mjerenju prve dvije zadržane optimizacije ostvarile su smanjenje vremena izvršavanja od 35,11% za 300 doza, dok je za 3 i 30 doza zabilježeno povećanje vremena od 7,59% i 12,17%, uz praktično nepromijenjenu alociranu memoriju. Eliminacijom redundantnih provjera ciklomatska kompleksnost smanjena je sa 13 na 10, dok je indeks održavanja ostao 55. Treća optimizacija nije zadržana jer je pokazala lošije rezultate u odnosu na drugu optimizaciju, povećala ciklomatsku kompleksnost na 12 i smanjila indeks održavanja na 52. Zbog varijabilnosti ponovljenih mjerenja nije moguće zaključiti da je ubrzanje ostvareno za sve testirane scenarije niti ga isključivo pripisati promjenama implementacije.
+
+---
+
+## 4. Refaktoring
+
+**Finalni Git commit hash (nakon refaktoringa):** `56f99c262ff417867e7f24b1c7736c8cdf42fac4`
+
+### 4.1. Pregled refaktoring koraka po checklisti
+
+| Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
+| :---: | :--- | :--- | :--- |
+| **1.** | Extract Method | Routine Level Refactorings – Extract a routine (slajdovi 24–25) | Petlja za označavanje propuštenih doza izdvojena je u pomoćnu metodu `MarkDosesAsNotified()`. |
+| **2.** | Extract Method | Routine Level Refactorings – Extract a routine (slajdovi 24–25) | Formatiranje imena pacijenta i dodjela zamjenskog imena izdvojeni su u metodu `FormatPatientName()`. |
+| **3.** | Extract Method | Routine Level Refactorings – Extract a routine (slajdovi 24–25) | Kreiranje objekta email obavijesti izdvojeno je u metodu `BuildContactNotification()`. |
+
+Refaktoringom su izdvojene tri logičke cjeline iz glavne metode, pri čemu je primijenjena ista tehnika Extract Method na tri različita dijela implementacije.
+
+### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
+
+| Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
+| :--- | :---: | :---: | :---: |
+| **Ciklomatska kompleksnost ($V(G)$)** | 10 | 8 | -2 |
+| **Broj linija koda (LOC)** | 43 | 37 | -6 |
+| **Indeks održavanja (MI)** | 55 | 59 | +4 |
+| **Class Coupling** | 11 | 8 | -3 |
+| **Broj izvršnih linija** | 14 | 10 | -4 |
+
+Metrike se odnose na aktivnu metodu `QueueContactNotificationIfNeeded()`, a ne na kompletnu klasu sa dodatnim numerisanim verzijama.
+
+Vrijednosti prije refaktoringa potvrđene su novim mjerenjem druge optimizacije, dok su vrijednosti nakon refaktoringa preuzete iz prethodno izvršenog mjerenja iste refaktorisane implementacije.
+
+**Screenshot finalnog stanja Code Metrics alata:**
+
+![Code Metrics nakon refaktoringa](../../dodatak_izvjestaju/RejhanGoralija/CodeMetrics_NakonRefaktoringa_RejhanGoralija.png)
+
+#### Metrike izdvojenih pomoćnih metoda
+
+| Metoda | McCabe | Indeks održavanja (MI) | Class Coupling |
+| :--- | :---: | :---: | :---: |
+| `MarkDosesAsNotified()` | 2 | 86 | 2 |
+| `FormatPatientName()` | 2 | 75 | 1 |
+| `BuildContactNotification()` | 1 | 88 | 7 |
+
+#### Code Coverage nakon refaktoringa
+
+![Code Coverage nakon refaktoringa](../../dodatak_izvjestaju/RejhanGoralija/CodeCoverage_NakonRefaktoringa_RejhanGoralija.png)
+
+| Metoda | Line Coverage | Branch Coverage |
+| :--- | :---: | :---: |
+| `QueueContactNotificationIfNeeded()` | 100% | 100% |
+| `MarkDosesAsNotified()` | 100% | 100% |
+| `FormatPatientName()` | 100% | 100% |
+| `BuildContactNotification()` | 100% | Nije primjenjivo |
+
+Prikazane vrijednosti pokrivenosti predstavljaju rezultate prethodnog mjerenja iste aktivne refaktorisane implementacije i njenih pomoćnih metoda.
+
+#### Performanse nakon refaktoringa
+
+| Parametar | 3 doze | 30 doza | 300 doza |
+| :--- | :---: | :---: | :---: |
+| Vrijeme poslije Code Tuninga (ms) | 31,380 | 34,160 | 34,198 |
+| Vrijeme poslije refaktoringa (ms) | 21,527 | 20,570 | 27,068 |
+| Vrijeme po pozivu nakon refaktoringa (ns) | 215,27 | 205,70 | 270,68 |
+| Alocirana memorija nakon refaktoringa (B) | 40000536 | 61601072 | 277601072 |
+
+[Novi tekstualni log mjerenja nakon refaktoringa](../../dodatak_izvjestaju/RejhanGoralija/Performanse_NakonRefaktoringa_RejhanGoralija.txt)
+
+![Performanse nakon refaktoringa 1](../../dodatak_izvjestaju/RejhanGoralija/Performanse_NakonRefaktoringa_1_RejhanGoralija.png)
+
+![Performanse nakon refaktoringa 2](../../dodatak_izvjestaju/RejhanGoralija/Performanse_NakonRefaktoringa_2_RejhanGoralija.png)
+
+#### Završno testiranje
+
+![Svi testovi nakon refaktoringa](../../dodatak_izvjestaju/RejhanGoralija/SviTestovi_NakonRefaktoringa_RejhanGoralija.png)
+
+| Parametar | Rezultat |
+| :--- | :---: |
+| Postojeći testovi projekta | 136 |
+| Novi white-box testni slučajevi | 28 |
+| Parametrizirani scenariji mjerenja performansi | 3 |
+| **Ukupan broj testova** | **167** |
+| **Uspješni testovi** | **167** |
+| Neuspješni testovi | 0 |
+| Preskočeni testovi | 0 |
+
+Završno testiranje ponovljeno je i nakon vraćanja numerisanih verzija metode, pri čemu je svih 167 testova uspješno izvršeno.
+
+### 4.3. Zaključak o refaktoringu
+
+**Kratka analiza (maksimalno 3 rečenice):** Primjenom tehnike Extract Method glavna metoda postala je kraća i čitljivija, uz smanjenje ciklomatske kompleksnosti sa 10 na 8, smanjenje broja linija koda sa 43 na 37 i povećanje indeksa održavanja sa 55 na 59. Dio kompleksnosti raspoređen je u tri pomoćne metode, dok su posljednja mjerenja pokazala kraće vrijeme izvršavanja u sva tri scenarija, uz ograničenje zbog ranije uočene varijabilnosti rezultata. Prethodno mjerenje pokrivenosti pokazalo je 100% pokrivenosti linija i svih primjenjivih grana aktivnih analiziranih metoda, a ponovljenim testiranjem potvrđeno je uspješno izvršavanje svih 167 testnih slučajeva.
