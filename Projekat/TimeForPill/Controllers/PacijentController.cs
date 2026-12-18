@@ -1295,48 +1295,68 @@ namespace TimeForPill.Controllers
             return schedule;
         }
 
-        private static IReadOnlyList<DateTime> GenerateExactDoseSchedule(
-            DateTime firstCandidate,
-            int totalDoses,
-            int intervalHours,
-            IEnumerable<DateTime> occupiedDoseTimes)
+//analizirana metoda
+//metoda je prosirena za 3 nova if-a u kojima se provjerava ispravnost ulaznih parametara
+//time je ciklomatska kompleksnost postala veca od 7
+
+private static IReadOnlyList<DateTime> GenerateExactDoseSchedule(
+    DateTime firstCandidate,
+    int totalDoses,
+    int intervalHours,
+    IEnumerable<DateTime> occupiedDoseTimes)
+{
+    if (occupiedDoseTimes == null)
+    {
+        occupiedDoseTimes = Enumerable.Empty<DateTime>();
+    }
+
+    if (totalDoses <= 0)
+    {
+        throw new DoseScheduleException(
+            "Ukupan broj doza mora biti veci od nule.");
+    }
+
+    if (intervalHours <= 0)
+    {
+        throw new DoseScheduleException(
+            "Interval izmedju doza mora biti veci od nule sati.");
+    }
+
+    var schedule = new List<DateTime>();
+    var occupancy = occupiedDoseTimes
+        .Select(NormalizeDoseTime)
+        .GroupBy(time => time)
+        .ToDictionary(group => group.Key, group => group.Count());
+    var current = NormalizeDoseTime(firstCandidate);
+
+    for (var index = 0; index < totalDoses; index++)
+    {
+        if (index > 0)
         {
-            var schedule = new List<DateTime>();
-            var occupancy = occupiedDoseTimes
-                .Select(NormalizeDoseTime)
-                .GroupBy(time => time)
-                .ToDictionary(group => group.Key, group => group.Count());
-            var current = NormalizeDoseTime(firstCandidate);
-
-            for (var index = 0; index < totalDoses; index++)
-            {
-                if (index > 0)
-                {
-                    current = GetNextExactAllowedDoseTime(
-                        current,
-                        intervalHours);
-                }
-
-                if (!IsAllowedExactDoseTime(current))
-                {
-                    throw new DoseScheduleException(
-                        $"Odabrano vrijeme {current:dd.MM.yyyy HH:mm} je u periodu kada se terapije ne zakazuju. Odaberite termin izmedju 06:00 i 22:59.");
-                }
-
-                var currentOccupancy = GetOccupancyCount(occupancy, current);
-                if (currentOccupancy >= MaxDozaPoTerminu)
-                {
-                    throw new DoseScheduleException(
-                        $"Termin {current:dd.MM.yyyy HH:mm} vec ima dvije zakazane doze. Odaberite drugo vrijeme pocetka terapije.");
-                }
-
-                schedule.Add(current);
-                occupancy[current] = currentOccupancy + 1;
-            }
-
-            return schedule;
+            current = GetNextExactAllowedDoseTime(
+                current,
+                intervalHours);
         }
 
+        if (!IsAllowedExactDoseTime(current))
+        {
+            throw new DoseScheduleException(
+                $"Odabrano vrijeme {current:dd.MM.yyyy HH:mm} je u periodu kada se terapije ne zakazuju. Odaberite termin izmedju 06:00 i 22:59.");
+        }
+
+        var currentOccupancy = GetOccupancyCount(occupancy, current);
+        if (currentOccupancy >= MaxDozaPoTerminu)
+        {
+            throw new DoseScheduleException(
+                $"Termin {current:dd.MM.yyyy HH:mm} vec ima dvije zakazane doze. Odaberite drugo vrijeme pocetka terapije.");
+        }
+
+        schedule.Add(current);
+        occupancy[current] = currentOccupancy + 1;
+    }
+
+    return schedule;
+}
         private static DateTime GetNextExactAllowedDoseTime(
             DateTime previous,
             int intervalHours)
