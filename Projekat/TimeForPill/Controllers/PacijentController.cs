@@ -1919,7 +1919,7 @@ private static IReadOnlyList<DateTime> GenerateExactDoseSchedule(
             return date.AddDays(-diff).Date;
         }
 
-        private sealed class DoseScheduleException : Exception
+        public sealed class DoseScheduleException : Exception
         {
             public DoseScheduleException(string message)
                 : base(message)
