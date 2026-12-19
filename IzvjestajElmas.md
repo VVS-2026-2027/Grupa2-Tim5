@@ -17,7 +17,7 @@ Originalna metoda `GenerateExactDoseSchedule` ima ciklomatsku složenost 5, što
 
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 | :--- | :---: | :---: | :--- |
-| **Ciklomatska kompleksnost ($V(G)$)** | `8` | `8` | `[npr. Identično / Razlika zbog...]` |
+| **Ciklomatska kompleksnost ($V(G)$)** | `8` | `8` | - |
 | **Broj linija koda (LOC)** | - | `53` | - |
 | **Indeks održavanja (MI)** | - | `50` | - |
 | **Dubina nasljeđivanja / Coupling** | - | `1` | - |
@@ -105,6 +105,7 @@ Originalna metoda `GenerateExactDoseSchedule` ima ciklomatsku složenost 5, što
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
  **Git commit hash sa implementiranim promjenama:** `5a6e4ba9f69e9d3ea418d9eed6c4889aac21379d`
+
  **Kratka analiza (maksimalno 4 rečenice):** Najveći učinak dala je prva tehnika: zamjena LINQ lanca petljom smanjila je vrijeme s 1,686 ms na 0,776 ms (oko 2,2 puta) i alokacije s 1211,76 KB na 449,13 KB (oko 63%), jer se pri gradnji mape od 10000 termina izbjegavaju međuobjekti i delegati. Predalokacija liste i direktni `TryGetValue` donijeli su samo zanemarive promjene (oko 5 KB manje memorije, vrijeme unutar nekoliko postotaka, a V2 je u dva scenarija čak malo sporiji od V1), pa se ne mogu smatrati stvarnim ubrzanjem. McCabe je porastao s 8 na 9 jer `foreach` petlja dodaje jednu tačku grananja koju LINQ lanac nije imao, a V2 i V3 ne dodaju grananja pa ostaje 9. Indeks održavanja je pao s 50 na 49 jer je kod nešto duži, a tuning performansi ne popravlja čitljivost.
 
 ---
@@ -117,10 +118,10 @@ Originalna metoda `GenerateExactDoseSchedule` ima ciklomatsku složenost 5, što
 
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
-| **1.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Validacija ulaznih parametara izdvojena u `ValidateScheduleInput`. |
-| **2.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Gradnja mape zauzetosti (uključujući provjeru `null`) izdvojena u `BuildOccupancyMap`. |
-| **3.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Provjera dozvoljenog vremena izdvojena u `EnsureDoseTimeAllowed`. |
-| **4.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Provjera slobodnog termina izdvojena u `EnsureSlotAvailable`. |
+| **1.** | Extract Method | Routine Level Refactorings: *Extract a routine*  | Validacija ulaznih parametara izdvojena u `ValidateScheduleInput`. |
+| **2.** | Extract Method | Routine Level Refactorings: *Extract a routine*  | Gradnja mape zauzetosti (uključujući provjeru `null`) izdvojena u `BuildOccupancyMap`. |
+| **3.** | Extract Method | Routine Level Refactorings: *Extract a routine*  | Provjera dozvoljenog vremena izdvojena u `EnsureDoseTimeAllowed`. |
+| **4.** | Extract Method | Routine Level Refactorings: *Extract a routine*  | Provjera slobodnog termina izdvojena u `EnsureSlotAvailable`. |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
