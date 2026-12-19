@@ -1486,6 +1486,71 @@ internal static IReadOnlyList<DateTime> GenerateExactDoseSchedule2(
     return schedule;
 }
 
+// TEHNIKA 3: Poziv GetOccupancyCount zamijenjen direktnim TryGetValue (tehnike 1 + 2 + ova)
+internal static IReadOnlyList<DateTime> GenerateExactDoseSchedule3(
+    DateTime firstCandidate,
+    int totalDoses,
+    int intervalHours,
+    IEnumerable<DateTime> occupiedDoseTimes)
+{
+    if (occupiedDoseTimes == null)
+    {
+        occupiedDoseTimes = Enumerable.Empty<DateTime>();
+    }
+
+    if (totalDoses <= 0)
+    {
+        throw new DoseScheduleException(
+            "Ukupan broj doza mora biti veci od nule.");
+    }
+
+    if (intervalHours <= 0)
+    {
+        throw new DoseScheduleException(
+            "Interval izmedju doza mora biti veci od nule sati.");
+    }
+
+    var schedule = new List<DateTime>(totalDoses);
+    var occupancy = new Dictionary<DateTime, int>();
+    foreach (var time in occupiedDoseTimes)
+    {
+        var normalized = NormalizeDoseTime(time);
+        occupancy.TryGetValue(normalized, out var count);
+        occupancy[normalized] = count + 1;
+    }
+
+    var current = NormalizeDoseTime(firstCandidate);
+
+    for (var index = 0; index < totalDoses; index++)
+    {
+        if (index > 0)
+        {
+            current = GetNextExactAllowedDoseTime(
+                current,
+                intervalHours);
+        }
+
+        if (!IsAllowedExactDoseTime(current))
+        {
+            throw new DoseScheduleException(
+                $"Odabrano vrijeme {current:dd.MM.yyyy HH:mm} je u periodu kada se terapije ne zakazuju. Odaberite termin izmedju 06:00 i 22:59.");
+        }
+
+        occupancy.TryGetValue(current, out var currentOccupancy);
+        if (currentOccupancy >= MaxDozaPoTerminu)
+        {
+            throw new DoseScheduleException(
+                $"Termin {current:dd.MM.yyyy HH:mm} vec ima dvije zakazane doze. Odaberite drugo vrijeme pocetka terapije.");
+        }
+
+        schedule.Add(current);
+        occupancy[current] = currentOccupancy + 1;
+    }
+
+    return schedule;
+}
+
+
         private static DateTime GetNextExactAllowedDoseTime(
             DateTime previous,
             int intervalHours)
