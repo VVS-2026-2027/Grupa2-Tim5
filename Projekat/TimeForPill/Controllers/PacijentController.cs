@@ -1551,6 +1551,95 @@ internal static IReadOnlyList<DateTime> GenerateExactDoseSchedule3(
 }
 
 
+        internal static IReadOnlyList<DateTime> GenerateExactDoseSchedule4(
+            DateTime firstCandidate,
+            int totalDoses,
+            int intervalHours,
+            IEnumerable<DateTime> occupiedDoseTimes)
+        {
+            ValidateScheduleInput(totalDoses, intervalHours);
+
+            var occupancy = BuildOccupancyMap(occupiedDoseTimes);
+            var schedule = new List<DateTime>(totalDoses);
+            var current = NormalizeDoseTime(firstCandidate);
+
+            for (var index = 0; index < totalDoses; index++)
+            {
+                if (index > 0)
+                {
+                    current = GetNextExactAllowedDoseTime(
+                        current,
+                        intervalHours);
+                }
+
+                EnsureDoseTimeAllowed(current);
+                var currentOccupancy = EnsureSlotAvailable(occupancy, current);
+
+                schedule.Add(current);
+                occupancy[current] = currentOccupancy + 1;
+            }
+
+            return schedule;
+        }
+
+        private static void ValidateScheduleInput(int totalDoses, int intervalHours)
+        {
+            if (totalDoses <= 0)
+            {
+                throw new DoseScheduleException(
+                    "Ukupan broj doza mora biti veci od nule.");
+            }
+
+            if (intervalHours <= 0)
+            {
+                throw new DoseScheduleException(
+                    "Interval izmedju doza mora biti veci od nule sati.");
+            }
+        }
+
+        private static Dictionary<DateTime, int> BuildOccupancyMap(
+            IEnumerable<DateTime> occupiedDoseTimes)
+        {
+            var occupancy = new Dictionary<DateTime, int>();
+            if (occupiedDoseTimes == null)
+            {
+                return occupancy;
+            }
+
+            foreach (var time in occupiedDoseTimes)
+            {
+                var normalized = NormalizeDoseTime(time);
+                occupancy.TryGetValue(normalized, out var count);
+                occupancy[normalized] = count + 1;
+            }
+
+            return occupancy;
+        }
+
+        private static void EnsureDoseTimeAllowed(DateTime current)
+        {
+            if (!IsAllowedExactDoseTime(current))
+            {
+                throw new DoseScheduleException(
+                    $"Odabrano vrijeme {current:dd.MM.yyyy HH:mm} je u periodu kada se terapije ne zakazuju. Odaberite termin izmedju 06:00 i 22:59.");
+            }
+        }
+
+        private static int EnsureSlotAvailable(
+            Dictionary<DateTime, int> occupancy,
+            DateTime current)
+        {
+            occupancy.TryGetValue(current, out var currentOccupancy);
+            if (currentOccupancy >= MaxDozaPoTerminu)
+            {
+                throw new DoseScheduleException(
+                    $"Termin {current:dd.MM.yyyy HH:mm} vec ima dvije zakazane doze. Odaberite drugo vrijeme pocetka terapije.");
+            }
+
+            return currentOccupancy;
+        }
+
+        
         private static DateTime GetNextExactAllowedDoseTime(
             DateTime previous,
             int intervalHours)
