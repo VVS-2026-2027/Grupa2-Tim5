@@ -24,8 +24,4 @@
     <Folder Include="Views\Pacijent\" />
   </ItemGroup>
 
-  <ItemGroup>
-    <GlobalAnalyzerConfigFiles Include="metrics.globalconfig" />
-    <AdditionalFiles Include="CodeMetricsConfig.txt" />
-  </ItemGroup>
 </Project>
