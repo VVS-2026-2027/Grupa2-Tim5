@@ -130,6 +130,7 @@ Originalna metoda `GenerateExactDoseSchedule` ima ciklomatsku složenost 5, što
 | **Ciklomatska kompleksnost ($V(G)$)** | 9 | 3 | -6 |
 | **Broj linija koda (LOC)** | 53 | 25 | -28 |
 | **Indeks održavanja (MI)** | 49 | 59 | +10 |
+
  **Screenshot finalnog stanja Code Metrics alata:**
   ![MetrikeRefaktoringa](dodatak_izvjestaju/elmas_hamidovic/refaktoring.png)
   Izlaz Roslyn analizatora CA1502 (ciklomatska kompleksnost) i CA1505 (indeks održavanja) za refaktorisane metode, jer Visual Studio nije korišten.
