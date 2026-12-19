@@ -1,4 +1,4 @@
-# Izvještaj – Projektni zadatak II (Verifikacija i validacija softvera)
+# Izvještaj - Projektni zadatak II (Verifikacija i validacija softvera)
 
 * **Ime i prezime studenta:** Elmas Hamidović
 * **Broj indeksa:** 20059
@@ -18,8 +18,8 @@ Originalna metoda `GenerateExactDoseSchedule` ima ciklomatsku složenost 5, što
 | Metrika | Ručni proračun | Rezultat IDE alata (Code Metrics) | Napomena / Razlika |
 | :--- | :---: | :---: | :--- |
 | **Ciklomatska kompleksnost ($V(G)$)** | `8` | `8` | `[npr. Identično / Razlika zbog...]` |
-| **Broj linija koda (LOC)** | - | `55` | - |
-| **Indeks održavanja (MI)** | - | `45` | - |
+| **Broj linija koda (LOC)** | - | `53` | - |
+| **Indeks održavanja (MI)** | - | `50` | - |
 | **Dubina nasljeđivanja / Coupling** | - | `1` | - |
 
 ### 1.2. Kontrolni graf i IDE Code Metrics
@@ -45,11 +45,11 @@ Originalna metoda `GenerateExactDoseSchedule` ima ciklomatsku složenost 5, što
   P1 do P7 su bazni skup izvodljivih nezavisnih putanja (osma, P8, je neizvodljiva), a P9 i P10 su dodane radi pokrivanja grešaka u kasnijim iteracijama petlje.
 
 ### 1.3. Diskusija kvaliteta koda
- **Kratka analiza (maksimalno 3 rečenice):** Ciklomatska složenost 8 je u prihvatljivoj granici do 10, ali zahtijeva najmanje 8 nezavisnih putanja, od kojih je jedna neizvodljiva, pa je metoda testabilna, ali već na granici jednostavnosti. Indeks održavanja 45 je u zelenoj zoni (iznad praga od 20), ali daleko od maksimuma od 100, jer metoda s 55 linija miješa više odgovornosti (validacija ulaza, gradnja mape zauzeća, računanje termina i provjere) i koristi LINQ lanac s lambdama. To ostavlja prostora za poboljšanje.
+ **Kratka analiza (maksimalno 3 rečenice):** Ciklomatska složenost 8 je u prihvatljivoj granici do 10, ali zahtijeva najmanje 8 nezavisnih putanja, od kojih je jedna neizvodljiva, pa je metoda testabilna, ali već na granici jednostavnosti. Indeks održavanja 45 je u zelenoj zoni (iznad praga od 20), ali daleko od maksimuma od 100, jer metoda s 50 linija miješa više odgovornosti (validacija ulaza, gradnja mape zauzeća, računanje termina i provjere) i koristi LINQ lanac s lambdama. To ostavlja prostora za poboljšanje.
 
 ## 2. White-box testiranje
 
- **Git commit hash sa implementiranim testovima:** `[unijeti hash]`
+ **Git commit hash sa implementiranim testovima:** `a93040e05ba028efa85c99f7dc8271de4460311d`
 
 ### 2.1. Primijenjene tehnike i pokrivenost (Code Coverage)
 
@@ -92,46 +92,46 @@ Originalna metoda `GenerateExactDoseSchedule` ima ciklomatsku složenost 5, što
 
 ## 3. Code Tuning (Optimizacija performansi)
 
- **Alat korišten za mjerenje:** `[npr. BenchmarkDotNet / Stopwatch (navesti broj iteracija)]`
-
+**Alat korišten za mjerenje:** BenchmarkDotNet v0.15.8 (MemoryDiagnoser, Release, automatski warmup, 15 mjernih iteracija po scenariju); McCabe i MI: Roslyn analizatori CA1502 i CA1505 (.NET SDK)
 
 ### 3.1. Pregled primijenjenih tehnika i rezultata mjerenja
 
 | Faza / Tehnika tuninga | Git Commit Hash | Opis izmjene (1 rečenica) | Vrijeme izvršavanja ($\mu s$ / $ms$) | Alocirana memorija (B / KB) | McCabe ($V(G)$) | Indeks održavanja (MI) |
 | :--- | :---: | :--- | :---: | :---: | :---: | :---: |
-| **0. Baseline (prije tuninga)** | `[hash]` | Početno stanje metode | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **1. [Naziv tehnike 1]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **2. [Naziv tehnike 2]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
-| **3. [Naziv tehnike 3]** | `[hash]` | `[šta je urađeno]` | `[vrijeme]` | `[memorija]` | `[broj]` | `[broj]` |
+| **0. Baseline (prije tuninga)** | `f903f7829d0b143289574ec9d62c4216c234ad96` | Početno stanje metode | 1,709 ms | 1211,76 KB | 8 | 50 |
+| **1. Zamjena LINQ lanca foreach petljom** | `2a6f5946ee86e67a94503dcf30e364c87fa8ea45` | Gradnja mape zauzetosti pomoću `Select`/`GroupBy`/`ToDictionary` zamijenjena je običnom `foreach` petljom s `TryGetValue`. | 776,2 µs | 449,13 KB | 9 | 49 |
+| **2. Predalokacija kapaciteta liste** | `25aeb6efd10cbab5ef19817a9b12d3dbf00fd3ae` | Lista termina se kreira s unaprijed zadanim kapacitetom `new List<DateTime>(totalDoses)`. | 782,5 µs | 443,85 KB | 9 | 49 |
+| **3. Direktni TryGetValue umjesto GetOccupancyCount** | `5a6e4ba9f69e9d3ea418d9eed6c4889aac21379d` | Poziv pomoćne metode `GetOccupancyCount` zamijenjen je direktnim `occupancy.TryGetValue`. | 772,7 µs | 443,85 KB | 9 | 49 |
 
 ### 3.2. Diskusija (Performanse vs. Kvalitet koda)
- **Git commit hash sa implementiranim promjenama:** `[unijeti hash]`
- **Kratka analiza (maksimalno 4 rečenice):** `[Prokomentarisati utjecaj tuninga na brzinu/memoriju i objasniti zašto je došlo do promjene McCabe metrike i Indeksa održavanja.]`
+ **Git commit hash sa implementiranim promjenama:** `5a6e4ba9f69e9d3ea418d9eed6c4889aac21379d`
+ **Kratka analiza (maksimalno 4 rečenice):** Najveći učinak dala je prva tehnika: zamjena LINQ lanca petljom smanjila je vrijeme s 1,686 ms na 0,776 ms (oko 2,2 puta) i alokacije s 1211,76 KB na 449,13 KB (oko 63%), jer se pri gradnji mape od 10000 termina izbjegavaju međuobjekti i delegati. Predalokacija liste i direktni `TryGetValue` donijeli su samo zanemarive promjene (oko 5 KB manje memorije, vrijeme unutar nekoliko postotaka, a V2 je u dva scenarija čak malo sporiji od V1), pa se ne mogu smatrati stvarnim ubrzanjem. McCabe je porastao s 8 na 9 jer `foreach` petlja dodaje jednu tačku grananja koju LINQ lanac nije imao, a V2 i V3 ne dodaju grananja pa ostaje 9. Indeks održavanja je pao s 50 na 49 jer je kod nešto duži, a tuning performansi ne popravlja čitljivost.
 
 ---
 
 ## 4. Refaktoring
 
- **Finalni Git commit hash (nakon refaktoringa):** `[unijeti hash]`
+ **Finalni Git commit hash (nakon refaktoringa):** `ecdc83dde4dfeba7eac7465c506a9dbf26b32395`
 
 ### 4.1. Pregled refaktoring koraka po checklisti
 
 | Redni br. | Naziv refaktoring tehnike | Stavka iz checkliste (Predavanje 8-1) | Kratki opis promjene u kodu |
 | :---: | :--- | :--- | :--- |
-| **1.** | `[npr. Extract Method]` | `[npr. Stavka 4 - Preduga metoda]` | `[Izdvojen blok za validaciju u zasebnu metodu]` |
-| **2.** | `[npr. Replace Magic Number]` | `[npr. Stavka 12 - Magični brojevi]` | `[Uvedene konstante za koeficijente]` |
-| **3.** | `[...]` | `[...]` | `[...]` |
+| **1.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Validacija ulaznih parametara izdvojena u `ValidateScheduleInput`. |
+| **2.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Gradnja mape zauzetosti (uključujući provjeru `null`) izdvojena u `BuildOccupancyMap`. |
+| **3.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Provjera dozvoljenog vremena izdvojena u `EnsureDoseTimeAllowed`. |
+| **4.** | Extract Method | Routine Level Refactorings: *Extract a routine* (slajdovi 24-25) | Provjera slobodnog termina izdvojena u `EnsureSlotAvailable`. |
 
 ### 4.2. Poređenje metrika (Poslije tuninga vs. Poslije refaktoringa)
 
 | Metrika (Code Metrics) | Poslije Code Tuninga (Faza 3) | Poslije Refaktoringa (Faza 4) | Promjena ($\Delta$) |
 | :--- | :---: | :---: | :---: |
-| **Ciklomatska kompleksnost ($V(G)$)** | `[broj]` | `[broj]` | `[npr. -4]` |
-| **Broj linija koda (LOC)** | `[broj]` | `[broj]` | `[npr. -12]` |
-| **Indeks održavanja (MI)** | `[broj]` | `[broj]` | `[npr. +15]` |
-
+| **Ciklomatska kompleksnost ($V(G)$)** | 9 | 3 | -6 |
+| **Broj linija koda (LOC)** | 53 | 25 | -28 |
+| **Indeks održavanja (MI)** | 49 | 59 | +10 |
  **Screenshot finalnog stanja Code Metrics alata:**
-  `(slika)`
+  ![MetrikeRefaktoringa](dodatak_izvjestaju/elmas_hamidovic/refaktoring.png)
+  Izlaz Roslyn analizatora CA1502 (ciklomatska kompleksnost) i CA1505 (indeks održavanja) za refaktorisane metode, jer Visual Studio nije korišten.
 
 ### 4.3. Zaključak o refaktoringu
- **Kratka analiza (maksimalno 3 rečenice):** `[Kako je refaktoring utjecao na čitljivost i metrike?]`
+**Kratka analiza (maksimalno 3 rečenice):** Extract Method je razbio metodu na kratke metode s jednom odgovornošću: glavna metoda ima McCabe 3 umjesto 9, 25 umjesto 53 linije i MI 59 umjesto 49, a pomoćne metode imaju MI od 65 do 84. Ukupna kompleksnost se nije smanjila (zbir svih pet metoda je 13), nego je raspoređena, pa je svaku provjeru lakše pročitati i testirati zasebno. Performanse nisu bile cilj, ali V4 u benchmarku nije sporiji od V3 (714,7 µs naspram 772,7 µs).
