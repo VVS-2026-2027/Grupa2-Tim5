@@ -376,6 +376,58 @@ namespace TimeForPill.Services
             }
         }
 
+        private async Task IncrementDailyStatisticsAsync1(
+            IReadOnlyList<TerapijskaDoza> doze,
+            StatusDoze status)
+        {
+            var brojaci = new Dictionary<(string PacijentId, DateTime Datum), int>();
+
+            foreach (var doza in doze)
+            {
+                var pacijentId = doza.Terapija?.PacijentId;
+
+                if (string.IsNullOrWhiteSpace(pacijentId))
+                {
+                    continue;
+                }
+
+                var kljuc = (pacijentId, GetOriginalDoseTime(doza).Date);
+                brojaci.TryGetValue(kljuc, out var broj);
+                brojaci[kljuc] = broj + 1;
+            }
+
+            foreach (var stavka in brojaci)
+            {
+                var pacijentId = stavka.Key.PacijentId;
+                var datum = stavka.Key.Datum;
+
+                var statistic = await _context.PacijentDnevneStatistike
+                    .FirstOrDefaultAsync(s =>
+                        s.PacijentId == pacijentId &&
+                        s.Datum == datum);
+
+                if (statistic == null)
+                {
+                    statistic = new PacijentDnevnaStatistika
+                    {
+                        PacijentId = pacijentId,
+                        Datum = datum
+                    };
+
+                    _context.PacijentDnevneStatistike.Add(statistic);
+                }
+
+                if (status == StatusDoze.Uzeto)
+                {
+                    statistic.BrojUzetih += stavka.Value;
+                }
+                else if (status == StatusDoze.Propusteno)
+                {
+                    statistic.BrojPropustenih += stavka.Value;
+                }
+            }
+        }
+
         private static DateTime GetOriginalDoseTime(TerapijskaDoza doza)
         {
             return doza.OriginalnoVrijemeUzimanja ?? doza.VrijemeUzimanja;
