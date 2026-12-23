@@ -69,7 +69,7 @@ public class IncrementDailyStatisticsPerformanceTests : UnitTestBase
         izvjestaj.AppendLine($"Doza: {doze.Count}, grupa: {Pacijenata * Dana}, pokretanja: {BrojPokretanja}");
         izvjestaj.AppendLine("Verzija | Prosjecno vrijeme (ms) | Prosjecna alocirana memorija (KB)");
 
-        foreach (var sufiks in new[] { "", "1", "2", "3" })
+        foreach (var sufiks in new[] { "", "1", "2", "3", "4" })
         {
             var ime = "IncrementDailyStatisticsAsync" + sufiks;
             var metoda = typeof(DoseWorkflowService).GetMethod(ime, BindingFlags.Instance | BindingFlags.NonPublic);

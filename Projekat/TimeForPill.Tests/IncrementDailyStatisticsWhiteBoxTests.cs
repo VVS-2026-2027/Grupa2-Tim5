@@ -41,6 +41,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task PraznaLista_NeKreiraStatistiku(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -57,6 +58,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task DozaBezTerapije_SePreskace(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -72,6 +74,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task PrazanPacijentId_SePreskace(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -90,6 +93,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task NovaStatistika_Uzeto_PovecavaBrojUzetih(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -110,6 +114,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task NovaStatistika_Propusteno_PovecavaBrojPropustenih(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -128,6 +133,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task DrugiStatus_NeMijenjaBrojace(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -148,6 +154,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task PostojecaStatistika_SeAzurira(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -166,6 +173,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task DrugiPacijent_IstiDatum_KreiraNovuStatistiku(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -183,6 +191,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task IstiPacijent_DrugiDatum_KreiraNovuStatistiku(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -200,6 +209,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task DvijeGrupe_KreiraDvijeStatistike(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();
@@ -215,6 +225,7 @@ public class IncrementDailyStatisticsWhiteBoxTests : UnitTestBase
     [DataRow("IncrementDailyStatisticsAsync1")]
     [DataRow("IncrementDailyStatisticsAsync2")]
     [DataRow("IncrementDailyStatisticsAsync3")]
+    [DataRow("IncrementDailyStatisticsAsync4")]
     public async Task PetGrupa_KreiraPetStatistika(string metoda)
     {
         await using var context = TestInfrastructure.CreateContext();

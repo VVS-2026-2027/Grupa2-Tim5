@@ -551,6 +551,105 @@ namespace TimeForPill.Services
             }
         }
 
+        private readonly record struct DnevniKljuc(string PacijentId, DateTime Datum);
+
+        private async Task IncrementDailyStatisticsAsync4(
+            IReadOnlyList<TerapijskaDoza> doze,
+            StatusDoze status)
+        {
+            var brojDozaPoDanu = PrebrojiDozePoPacijentuIDanu(doze);
+
+            if (brojDozaPoDanu.Count == 0)
+            {
+                return;
+            }
+
+            var statistikePoDanu = await UcitajPostojeceStatistikeAsync(brojDozaPoDanu.Keys);
+
+            foreach (var (kljuc, brojDoza) in brojDozaPoDanu)
+            {
+                var statistika = DohvatiIliKreirajStatistiku(statistikePoDanu, kljuc);
+                PrimijeniBrojDoza(statistika, status, brojDoza);
+            }
+        }
+
+        private static Dictionary<DnevniKljuc, int> PrebrojiDozePoPacijentuIDanu(
+            IReadOnlyList<TerapijskaDoza> doze)
+        {
+            var brojDozaPoDanu = new Dictionary<DnevniKljuc, int>();
+
+            foreach (var doza in doze)
+            {
+                var pacijentId = doza.Terapija?.PacijentId;
+
+                if (string.IsNullOrWhiteSpace(pacijentId))
+                {
+                    continue;
+                }
+
+                var kljuc = new DnevniKljuc(pacijentId, GetOriginalDoseTime(doza).Date);
+                brojDozaPoDanu.TryGetValue(kljuc, out var trenutniBroj);
+                brojDozaPoDanu[kljuc] = trenutniBroj + 1;
+            }
+
+            return brojDozaPoDanu;
+        }
+
+        private async Task<Dictionary<DnevniKljuc, PacijentDnevnaStatistika>> UcitajPostojeceStatistikeAsync(
+            IEnumerable<DnevniKljuc> kljucevi)
+        {
+            var pacijentIds = kljucevi.Select(k => k.PacijentId).Distinct().ToList();
+            var datumi = kljucevi.Select(k => k.Datum).Distinct().ToList();
+
+            var postojece = await _context.PacijentDnevneStatistike
+                .Where(s => pacijentIds.Contains(s.PacijentId) && datumi.Contains(s.Datum))
+                .ToListAsync();
+
+            var statistikePoDanu = new Dictionary<DnevniKljuc, PacijentDnevnaStatistika>();
+
+            foreach (var statistika in postojece)
+            {
+                statistikePoDanu.TryAdd(new DnevniKljuc(statistika.PacijentId, statistika.Datum), statistika);
+            }
+
+            return statistikePoDanu;
+        }
+
+        private PacijentDnevnaStatistika DohvatiIliKreirajStatistiku(
+            Dictionary<DnevniKljuc, PacijentDnevnaStatistika> statistikePoDanu,
+            DnevniKljuc kljuc)
+        {
+            if (statistikePoDanu.TryGetValue(kljuc, out var postojeca))
+            {
+                return postojeca;
+            }
+
+            var nova = new PacijentDnevnaStatistika
+            {
+                PacijentId = kljuc.PacijentId,
+                Datum = kljuc.Datum
+            };
+
+            _context.PacijentDnevneStatistike.Add(nova);
+
+            return nova;
+        }
+
+        private static void PrimijeniBrojDoza(
+            PacijentDnevnaStatistika statistika,
+            StatusDoze status,
+            int brojDoza)
+        {
+            if (status == StatusDoze.Uzeto)
+            {
+                statistika.BrojUzetih += brojDoza;
+            }
+            else if (status == StatusDoze.Propusteno)
+            {
+                statistika.BrojPropustenih += brojDoza;
+            }
+        }
+
         private static DateTime GetOriginalDoseTime(TerapijskaDoza doza)
         {
             return doza.OriginalnoVrijemeUzimanja ?? doza.VrijemeUzimanja;
