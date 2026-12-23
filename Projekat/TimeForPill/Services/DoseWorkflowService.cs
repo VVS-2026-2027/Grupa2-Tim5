@@ -85,10 +85,10 @@ namespace TimeForPill.Services
                 .Include(d => d.Terapija)
                     .ThenInclude(t => t!.Lijek)
                 .Where(d =>
-                    d.Status == StatusDoze.Cekanje &&
-                    !d.EmailPodsjetnikPoslan &&
-                    (d.VrijemePodsjetnika <= now ||
-                        d.VrijemeUzimanja <= now.AddMinutes(5)) &&
+                    d.Status == StatusDoze.Cekanje &&   
+                    !d.EmailPodsjetnikPoslan &&        
+                    (d.VrijemePodsjetnika <= now ||    
+                        d.VrijemeUzimanja <= now.AddMinutes(5)) && 
                     (d.OriginalnoVrijemeUzimanja ?? d.VrijemeUzimanja) > now.AddHours(-1))
                 .OrderBy(d => d.VrijemeUzimanja)
                 .Take(25)
