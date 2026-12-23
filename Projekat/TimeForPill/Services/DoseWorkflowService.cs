@@ -428,6 +428,129 @@ namespace TimeForPill.Services
             }
         }
 
+        private async Task IncrementDailyStatisticsAsync2(
+            IReadOnlyList<TerapijskaDoza> doze,
+            StatusDoze status)
+        {
+            var brojaci = new Dictionary<(string PacijentId, DateTime Datum), int>();
+
+            foreach (var doza in doze)
+            {
+                var pacijentId = doza.Terapija?.PacijentId;
+
+                if (string.IsNullOrWhiteSpace(pacijentId))
+                {
+                    continue;
+                }
+
+                var kljuc = (pacijentId, GetOriginalDoseTime(doza).Date);
+                brojaci.TryGetValue(kljuc, out var broj);
+                brojaci[kljuc] = broj + 1;
+            }
+
+            var statistike = _context.PacijentDnevneStatistike;
+            var uzeto = status == StatusDoze.Uzeto;
+            var propusteno = status == StatusDoze.Propusteno;
+
+            foreach (var stavka in brojaci)
+            {
+                var pacijentId = stavka.Key.PacijentId;
+                var datum = stavka.Key.Datum;
+
+                var statistic = await statistike
+                    .FirstOrDefaultAsync(s =>
+                        s.PacijentId == pacijentId &&
+                        s.Datum == datum);
+
+                if (statistic == null)
+                {
+                    statistic = new PacijentDnevnaStatistika
+                    {
+                        PacijentId = pacijentId,
+                        Datum = datum
+                    };
+
+                    statistike.Add(statistic);
+                }
+
+                if (uzeto)
+                {
+                    statistic.BrojUzetih += stavka.Value;
+                }
+                else if (propusteno)
+                {
+                    statistic.BrojPropustenih += stavka.Value;
+                }
+            }
+        }
+
+        private async Task IncrementDailyStatisticsAsync3(
+            IReadOnlyList<TerapijskaDoza> doze,
+            StatusDoze status)
+        {
+            var brojaci = new Dictionary<(string PacijentId, DateTime Datum), int>();
+
+            foreach (var doza in doze)
+            {
+                var pacijentId = doza.Terapija?.PacijentId;
+
+                if (string.IsNullOrWhiteSpace(pacijentId))
+                {
+                    continue;
+                }
+
+                var kljuc = (pacijentId, GetOriginalDoseTime(doza).Date);
+                brojaci.TryGetValue(kljuc, out var broj);
+                brojaci[kljuc] = broj + 1;
+            }
+
+            if (brojaci.Count == 0)
+            {
+                return;
+            }
+
+            var statistike = _context.PacijentDnevneStatistike;
+            var uzeto = status == StatusDoze.Uzeto;
+            var propusteno = status == StatusDoze.Propusteno;
+
+            var pacijentIds = brojaci.Keys.Select(k => k.PacijentId).Distinct().ToList();
+            var datumi = brojaci.Keys.Select(k => k.Datum).Distinct().ToList();
+
+            var postojece = await statistike
+                .Where(s => pacijentIds.Contains(s.PacijentId) && datumi.Contains(s.Datum))
+                .ToListAsync();
+
+            var mapa = new Dictionary<(string PacijentId, DateTime Datum), PacijentDnevnaStatistika>();
+
+            foreach (var s in postojece)
+            {
+                mapa.TryAdd((s.PacijentId, s.Datum), s);
+            }
+
+            foreach (var stavka in brojaci)
+            {
+                if (!mapa.TryGetValue(stavka.Key, out var statistic))
+                {
+                    statistic = new PacijentDnevnaStatistika
+                    {
+                        PacijentId = stavka.Key.PacijentId,
+                        Datum = stavka.Key.Datum
+                    };
+
+                    statistike.Add(statistic);
+                }
+
+                if (uzeto)
+                {
+                    statistic.BrojUzetih += stavka.Value;
+                }
+                else if (propusteno)
+                {
+                    statistic.BrojPropustenih += stavka.Value;
+                }
+            }
+        }
+
         private static DateTime GetOriginalDoseTime(TerapijskaDoza doza)
         {
             return doza.OriginalnoVrijemeUzimanja ?? doza.VrijemeUzimanja;
