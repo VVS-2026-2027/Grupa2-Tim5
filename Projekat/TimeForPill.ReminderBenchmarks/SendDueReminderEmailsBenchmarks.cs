@@ -82,6 +82,17 @@ public class SendDueReminderEmailsBenchmarks
         _executed = true;
     }
 
+    [Benchmark(OperationsPerInvoke = RunsPerIteration)]
+    public async Task Tuning2()
+    {
+        foreach (var run in _runs)
+        {
+            await run.Service.SendDueReminderEmailsAsync2();
+        }
+
+        _executed = true;
+    }
+
     [IterationCleanup]
     public void Cleanup()
     {

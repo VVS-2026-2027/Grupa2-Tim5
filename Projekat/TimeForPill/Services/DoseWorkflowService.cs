@@ -15,6 +15,34 @@ namespace TimeForPill.Services
         private readonly EmailSettings _emailSettings;
         private readonly ILogger<DoseWorkflowService> _logger;
 
+        //kompajlirani upit kod kojeg se samo mijenjaju parametri
+        private static readonly Func<
+            ApplicationDbContext,
+            DateTime,
+            DateTime,
+            DateTime,
+            IAsyncEnumerable<TerapijskaDoza>> DueReminderQuery =
+
+        EF.CompileAsyncQuery(
+        (ApplicationDbContext context,
+         DateTime now,
+         DateTime scheduledLimit,
+         DateTime earliestAllowedTime) =>
+
+            context.TerapijskeDoze
+                .Include(d => d.Terapija)
+                    .ThenInclude(t => t!.Pacijent)
+                .Include(d => d.Terapija)
+                    .ThenInclude(t => t!.Lijek)
+                .Where(d =>
+                    d.Status == StatusDoze.Cekanje &&
+                    !d.EmailPodsjetnikPoslan &&
+                    (d.VrijemePodsjetnika <= now ||
+                        d.VrijemeUzimanja <= scheduledLimit) &&
+                    (d.OriginalnoVrijemeUzimanja ??
+                        d.VrijemeUzimanja) > earliestAllowedTime)
+                .OrderBy(d => d.VrijemeUzimanja)
+                .Take(25));
         public DoseWorkflowService(
             ApplicationDbContext context,
             IEmailService emailService,
@@ -178,6 +206,66 @@ namespace TimeForPill.Services
             }
 
             await SendDoseReminderEmailsAsync(emailJobs);
+            await _context.SaveChangesAsync();
+        }
+
+        //Code Tuning 2 - Compiled Query optimization
+        //kesiramo nacin izvrsavanja upita
+        //dodane tri vremenske vrijednosti bitne za nas upit
+        public async Task SendDueReminderEmailsAsync2()
+        {
+            var now = DateTime.Now;
+           
+            var scheduledLimit = now.AddMinutes(5);
+            var earliestAllowedTime = now.AddHours(-1);
+
+            var reminders = new List<TerapijskaDoza>();
+
+            await foreach (var doza in DueReminderQuery(
+                _context,
+                now,
+                scheduledLimit,
+                earliestAllowedTime))
+            {
+                reminders.Add(doza);
+            }
+
+            var emailJobs = new List<DoseReminderEmail>(reminders.Count);
+
+            foreach (var doza in reminders)
+            {
+                var expectedReminderTime =
+                    doza.VrijemeUzimanja.AddMinutes(-5);
+
+                if (doza.VrijemePodsjetnika != expectedReminderTime)
+                {
+                    doza.VrijemePodsjetnika = expectedReminderTime;
+                }
+
+                var pacijent = doza.Terapija?.Pacijent;
+                var email = pacijent?.Email;
+
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    doza.EmailPodsjetnikPoslan = true;
+                    continue;
+                }
+
+                var naziv = doza.Terapija?.Lijek?.Naziv ??
+                    doza.Terapija?.Naziv ??
+                    "lijek";
+
+                emailJobs.Add(new DoseReminderEmail(
+                    doza,
+                    email,
+                    "Vrijeme je za terapiju",
+                    BuildDoseReminderBody(
+                        naziv, doza.VrijemeUzimanja),
+                    IsBodyHtml: true));
+            }
+
+            await SendDoseReminderEmailsAsync(emailJobs);
+
             await _context.SaveChangesAsync();
         }
 

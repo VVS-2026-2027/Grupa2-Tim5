@@ -689,3 +689,14 @@ public sealed class SendDueReminderEmailsWhiteBoxV1Tests
         return service.SendDueReminderEmailsAsync1();
     }
 }
+
+[TestClass]
+public sealed class SendDueReminderEmailsWhiteBoxV2Tests
+    : SendDueReminderEmailsWhiteBoxTests
+{
+    protected override Task ExecuteReminderAsync(
+        DoseWorkflowService service)
+    {
+        return service.SendDueReminderEmailsAsync2();
+    }
+}
