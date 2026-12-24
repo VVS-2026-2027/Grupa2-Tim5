@@ -44,6 +44,8 @@ public class LjekarControllerWorkflowTests : UnitTestBase
     }
 
     [TestMethod]
+    // Integration/branch coverage: a doctor decision reaches therapy renewal,
+    // updates the request, and follows the notification path.
     public async Task DoctorDecision_ExtendsTherapyUpdatesRequestAndNotifiesPatient()
     {
         await using var context = Context();

@@ -140,15 +140,58 @@ upoređivan s početnom metodom kao da sadrži isti obim koda.
 | `LjekarController` | `projekat-2` | 102 | 62 | 3 | 68 | 691 | 232 |
 | `LjekarController` | `Projekat2Faris` | 117 | 64 | 3 | 69 | 807 | 260 |
 
+### 4.1. Code tuning po verzijama
+
+Code tuning se primjenjuje na učitavanje historije doza, dok glavni tok obrade ostaje
+u `ExtendTherapyAtEndAsyncCore`. Svaka sljedeća verzija čuva isto ponašanje i
+introdukuje drugu optimizaciju.
+
+| Verzija / tehnika tuninga | Promjena | 3 doze: vrijeme / poziv | 300 doza: vrijeme / poziv | 3 doze: alokacija / poziv | 300 doza: alokacija / poziv | McCabe metode učitavanja historije | IDE MI |
+|---|---|---:|---:|---:|---:|---:|---:|
+| V0 — polazna implementacija | Sortira sve doze i izračunava sve statistike u memoriji | 341.172 µs | 2,314.365 µs | 35,496 B | 1,123,905 B | 3 u `LoadDoseHistory0Async` | 48 prije refaktoringa |
+| V1 — `AsNoTracking()` | Uklanja praćenje entiteta za istoriju koju ne treba mijenjati | 199.409 µs | 1,725.055 µs | 33,872 B | 907,365 B | 3 u `LoadDoseHistory1Async` | Nije posebno izmjereno za V1 |
+| V2 — projekcija | Učitava samo Status, VrijemeUzimanja i RedniBroj; uklanja sortiranje | 239.522 µs | 1,561.738 µs | 34,544 B | 847,132 B | 3 u `LoadDoseHistory2Async` | Nije posebno izmjereno za V2 |
+| V3 — SQL agregacija | SQL računa pending count, posljednji termin i najveći redni broj | 289.224 µs | 1,669.457 µs | 41,036 B | 827,398 B | 2 u `LoadDoseHistory3Async` | Nije posebno izmjereno za V3 |
+
+McCabe vrijednosti učitavanja historije su obračunate iz izvornog koda; početna
+cjelina `projekat-2` ima McCabe 7, a završni `Core` McCabe 6 i MI 52. MI pojedinačnih
+V1–V3 metoda nije imao zaseban stabilni screenshot u dostavljenoj evidenciji, pa
+nije nagađan. V0 se povezuje sa početnim mjerenjem MI 48 prije refaktoringa.
+
+Najbrži InMemory tuning za malu historiju je V1, dok je za 300 doza najbrži V2;
+V3 ima najmanju alokaciju za 300 doza. Proizvodna SQL vrijednost može se razlikovati
+jer InMemory EF provider ne prenosi agregirani upit u bazu.
+
+### 4.2. Poređenje prije i poslije refaktoringa
+
+| Stavka | Prije | Poslije |
+|---|---:|---:|
+| McCabe | 7 | 6 |
+| Maintainability Index | 48 | 52 |
+| Lines of Source Code | 61 | 54 |
+| Lines of Executable Code | 23 | 17 |
+| Class Coupling | 23 | 17 |
+
+### 4.3. Refaktoring po checklisti
+
+| # | Stavka iz checklist-e | Izvedena promjena | Uticaj na metrike |
+|---|---|---|---|
+| 1 | Routine Level Refactorings — `Extract a routine` | Tok obrade izdvojen je iz početne metode u `ExtendTherapyAtEndAsyncCore`; glavni raspored i ažuriranje ostali su u jednom jasnom toku | McCabe se smanjuje sa 7 na 6, MI raste sa 48 na 52, LOC sa 61 na 54, executable LOC sa 23 na 17 i coupling sa 23 na 17 |
+| 2 | Routine Level Refactorings — `Extract a routine` | Učitavanje historije izdvojeno je u `LoadDoseHistory0Async`–`LoadDoseHistory3Async`, uz zajednički `DoseHistorySummary` i delegat učitavanja | Uklanja duplicirani kod i omogućava zamjenu tunerske strategije bez promjene glavnog toka rasporeda |
+
+Wrapper `ExtendTherapyAtEndAsync` samo prosleđuje poziv aktivnoj V3 verziji i ima
+McCabe 1. Zbog toga se ne poredi kao ekvivalent početnoj implementaciji, nego se
+mjeri `ExtendTherapyAtEndAsyncCore` kao cijeli refaktorisani tok.
+
 Klasa `LjekarController` ima više koda nakon refaktorisanja, stoga se njene
 ukupne metrike ne tumače kao metrike samo izdvojene metode. Poređenje metode je
 `ExtendTherapyAtEndAsync` početne verzije prema `ExtendTherapyAtEndAsyncCore`
 refaktorisane verzije. Screenshotovi Code Metrics rezultata:
 
-- Početna metoda na `projekat-2` — ![Code Metrics početne metode](../../dodatak_izvjestaju/FarisHalilcevic/vvs6.PNG)
-- `LjekarController` na `projekat-2` — ![Code Metrics LjekarController, početna grana](../../dodatak_izvjestaju/FarisHalilcevic/vvs7.PNG)
-- `LjekarController` na `Projekat2Faris` — ![Code Metrics LjekarController, refaktorisana grana](../../dodatak_izvjestaju/FarisHalilcevic/vvs8.PNG)
-- Wrapper i `ExtendTherapyAtEndAsyncCore` na `Projekat2Faris` — ![Code Metrics Core](../../dodatak_izvjestaju/FarisHalilcevic/vvs9.PNG)
+- Početna metoda na `projekat-2` — ![Code Metrics početne metode](../../dodatak_izvjestaju/FarisHalilcevic/projekat-2_ExtendTherapyAtEndAsync_CodeMetrics.PNG)
+- `LjekarController` na `projekat-2` — ![Code Metrics LjekarController, početna grana](../../dodatak_izvjestaju/FarisHalilcevic/projekat-2_LjekarController_CodeMetrics.PNG)
+- `LjekarController` na `Projekat2Faris` — ![Code Metrics LjekarController, refaktorisana grana](../../dodatak_izvjestaju/FarisHalilcevic/Projekat2Faris_LjekarController_CodeMetrics.PNG)
+- Wrapper i `ExtendTherapyAtEndAsyncCore` na `Projekat2Faris` — ![Code Metrics Core i wrapper](../../dodatak_izvjestaju/FarisHalilcevic/Projekat2Faris_ExtendTherapyAtEndAsyncCore_CodeMetrics.PNG)
 
 Mjerenje na stvarnom SQL Serveru nije izvršeno.
 
