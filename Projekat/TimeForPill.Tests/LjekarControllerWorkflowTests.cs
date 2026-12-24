@@ -43,9 +43,9 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.IsInstanceOfType(await controller.PacijentLijekovi("other"), typeof(NotFoundResult));
     }
 
-    [TestMethod]
     // Integration/branch coverage: a doctor decision reaches therapy renewal,
     // updates the request, and follows the notification path.
+    [TestMethod]
     public async Task DoctorDecision_ExtendsTherapyUpdatesRequestAndNotifiesPatient()
     {
         await using var context = Context();
@@ -67,10 +67,10 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.AreEqual(StatusTerapije.Cekanje, therapy.Status);
     }
 
+    // Branch coverage: a null therapy takes the early-exit path.
     [TestMethod]
     public async Task ExtendTherapyAtEndAsync_MissingTherapy_DoesNotCreateDoses()
     {
-        // Branch coverage: a request without a therapy exits before database work.
         await using var context = Context();
         var doctor = new Ljekar { Id = "doctor-missing-therapy" };
         context.Ljekari.Add(doctor);
@@ -85,11 +85,11 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.AreEqual(0, await context.TerapijskeDoze.CountAsync());
     }
 
+    // Boundary/branch/loop coverage: empty history, zero interval, and the
+    // minimum renewal count exercise the one-dose schedule.
     [TestMethod]
     public async Task ExtendTherapyAtEndAsync_NoExistingDoses_UsesDefaultsAndSchedulesRenewal()
     {
-        // Branch and loop coverage: empty history, invalid interval, and
-        // the default renewal count.
         await using var context = Context();
         var doctor = new Ljekar { Id = "doctor-empty-history" };
         var patient = new Pacijent { Id = "patient-empty-history" };
@@ -126,11 +126,11 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.AreEqual(StatusTerapije.Cekanje, therapy.Status);
     }
 
+    // Data-flow/branch/loop coverage: nonempty history drives the maximum
+    // timestamp, sequence, pending count, and a two-dose schedule.
     [TestMethod]
     public async Task ExtendTherapyAtEndAsync_ExistingDoseHistory_PreservesPendingCountAndSequence()
     {
-        // Data-flow and loop coverage: the last date and sequence number are
-        // derived independently from multiple existing doses.
         await using var context = Context();
         var doctor = new Ljekar { Id = "doctor-existing-history" };
         var patient = new Pacijent { Id = "patient-existing-history" };
@@ -187,6 +187,7 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.AreEqual(addedDoses[1].VrijemeUzimanja, therapy.Kraj);
     }
 
+    // Boundary/path coverage: a late-evening candidate is normalized to an allowed slot.
     [TestMethod]
     public void GenerateRenewalDoseSchedule_EveningStart_NormalizesFirstDoseToSlot()
     {
@@ -195,6 +196,7 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.AreEqual(new DateTime(2026, 1, 1, 22, 30, 0), schedule[0]);
     }
 
+    // Path/data-flow coverage: the second dose is derived from the normalized first dose.
     [TestMethod]
     public void GenerateRenewalDoseSchedule_EveningStart_KeepsIntervalForSecondDose()
     {
@@ -203,6 +205,7 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.AreEqual(new DateTime(2026, 1, 2, 22, 30, 0), schedule[1]);
     }
 
+    // Boundary/branch coverage: a time before the allowed morning window moves to 06:00.
     [TestMethod]
     public void MoveToAllowedDoseTime_BeforeMorning_ReturnsSixOClock()
     {
@@ -215,6 +218,7 @@ public class LjekarControllerWorkflowTests : UnitTestBase
         Assert.AreEqual($"A{Environment.NewLine}B", Invoke<string>("RemoveRenewalDoseLine", "A\nDoza koje se dodaju obnovom: 2\nB"));
     }
 
+    // Boundary coverage: zero configured and total doses use the one-dose fallback.
     [TestMethod]
     public void GetRenewalDoseCount_ZeroConfiguredDoses_ReturnsOneDose()
     {
