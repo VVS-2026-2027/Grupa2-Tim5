@@ -679,6 +679,8 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
     }
 }
 
+
+
 [TestClass]
 public sealed class SendDueReminderEmailsWhiteBoxV1Tests
     : SendDueReminderEmailsWhiteBoxTests
@@ -698,5 +700,16 @@ public sealed class SendDueReminderEmailsWhiteBoxV2Tests
         DoseWorkflowService service)
     {
         return service.SendDueReminderEmailsAsync2();
+    }
+}
+
+[TestClass]
+public sealed class SendDueReminderEmailsWhiteBoxV3Tests
+    : SendDueReminderEmailsWhiteBoxTests
+{
+    protected override Task ExecuteReminderAsync(
+        DoseWorkflowService service)
+    {
+        return service.SendDueReminderEmailsAsync3();
     }
 }

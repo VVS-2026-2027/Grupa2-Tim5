@@ -43,6 +43,10 @@ namespace TimeForPill.Services
                         d.VrijemeUzimanja) > earliestAllowedTime)
                 .OrderBy(d => d.VrijemeUzimanja)
                 .Take(25));
+
+        private static readonly string ReminderLoginLinkHtml =
+        "<p><a href=\"" + WebUtility.HtmlEncode(EmailSettings.PublicAppUrl + "/Account/Login") +
+        "\" target=\"_blank\" rel=\"noopener\">" + "Kliknite ovdje za prijavu u TimeForPill</a></p>";
         public DoseWorkflowService(
             ApplicationDbContext context,
             IEmailService emailService,
@@ -269,6 +273,66 @@ namespace TimeForPill.Services
             await _context.SaveChangesAsync();
         }
 
+        public async Task SendDueReminderEmailsAsync3()
+        {
+            var now = DateTime.Now;
+
+            var scheduledLimit = now.AddMinutes(5);
+            var earliestAllowedTime = now.AddHours(-1);
+
+            var reminders = new List<TerapijskaDoza>();
+
+            await foreach (var doza in DueReminderQuery(
+                _context,
+                now,
+                scheduledLimit,
+                earliestAllowedTime))
+            {
+                reminders.Add(doza);
+            }
+
+            var emailJobs = new List<DoseReminderEmail>(reminders.Count);
+
+            foreach (var doza in reminders)
+            {
+                var expectedReminderTime =
+                    doza.VrijemeUzimanja.AddMinutes(-5);
+
+                if (doza.VrijemePodsjetnika != expectedReminderTime)
+                {
+                    doza.VrijemePodsjetnika = expectedReminderTime;
+                }
+
+                var pacijent = doza.Terapija?.Pacijent;
+                var email = pacijent?.Email;
+
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    doza.EmailPodsjetnikPoslan = true;
+                    continue;
+                }
+
+                var naziv = doza.Terapija?.Lijek?.Naziv ??
+                    doza.Terapija?.Naziv ??
+                    "lijek";
+
+                emailJobs.Add(new DoseReminderEmail(
+                    doza,
+                    email,
+                    "Vrijeme je za terapiju",
+                    BuildDoseReminderBody3(
+                        naziv, doza.VrijemeUzimanja),
+                    IsBodyHtml: true));
+            }
+
+            await SendDoseReminderEmailsAsync(emailJobs);
+
+            await _context.SaveChangesAsync();
+        }
+
+        //CODE TUNING 3 - Precomputation - prethodno
+        //izracunavanje nepromjenljivih vrijednosti
+        //adresa za prijavu "http://timeforpill.runasp.net";
         private async Task NotifyContactsForMissedDosesAsync()
         {
             var completedDoses = await _context.TerapijskeDoze
@@ -545,6 +609,20 @@ namespace TimeForPill.Services
                 "<p>Planirano vrijeme uzimanja: " +
                 $"<strong>{vrijemeUzimanja:dd.MM.yyyy HH:mm}</strong>.</p>" +
                 $"<p><a href=\"{loginUrl}\" target=\"_blank\" rel=\"noopener\">Kliknite ovdje za prijavu u TimeForPill</a></p>";
+        }
+
+        private static string BuildDoseReminderBody3(
+                string naziv,
+                DateTime vrijemeUzimanja)
+        {
+            var encodedNaziv = WebUtility.HtmlEncode(naziv);
+
+            return
+                "<p>Za 5 minuta trebate uzeti lijek " +
+                $"<strong>{encodedNaziv}</strong>.</p>" +
+                "<p>Planirano vrijeme uzimanja: " +
+                $"<strong>{vrijemeUzimanja:dd.MM.yyyy HH:mm}</strong>.</p>" +
+                ReminderLoginLinkHtml;
         }
 
         private sealed record DoseReminderEmail(
