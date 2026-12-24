@@ -11,6 +11,12 @@ namespace TimeForPill.Tests;
 [TestClass]
 public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
 {
+    protected virtual Task ExecuteReminderAsync(
+        DoseWorkflowService service)
+    {
+        return service.SendDueReminderEmailsAsync();
+    }
+
     private static DoseWorkflowService CreateService(
         ApplicationDbContext context,
         Mock<IEmailService> email)
@@ -105,7 +111,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
             Times.Exactly(expectedCount));
     }
 
-    //TC-01 prazna baza
+    // TC-01: Loop Coverage (0 iteracija), Branch Coverage - prazna baza.
     /*Start → LINQ → OrderBy/Take → D6(F)
     → Slanje emailova / SaveChanges → Kraj*/
     [TestMethod]
@@ -119,9 +125,9 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         var service = CreateService(context, email);
 
         //Act
-        await service.SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(service);
 
-        //Act
+        //Assert
         VerifyEmailCount(email, 0);
     }
 
@@ -143,8 +149,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -186,8 +191,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -225,8 +229,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -259,8 +262,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -292,8 +294,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -322,8 +323,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -356,8 +356,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -387,8 +386,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -424,8 +422,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -460,8 +457,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -498,8 +494,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -536,8 +531,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedFirst = await ReloadDoseAsync(
@@ -586,8 +580,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         context.ChangeTracker.Clear();
@@ -638,8 +631,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -673,8 +665,7 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
         context.ChangeTracker.Clear();
 
         // Act
-        await CreateService(context, email)
-            .SendDueReminderEmailsAsync();
+        await ExecuteReminderAsync(CreateService(context, email));
 
         // Assert
         var savedDose = await ReloadDoseAsync(
@@ -688,4 +679,13 @@ public class SendDueReminderEmailsWhiteBoxTests : UnitTestBase
     }
 }
 
-
+[TestClass]
+public sealed class SendDueReminderEmailsWhiteBoxV1Tests
+    : SendDueReminderEmailsWhiteBoxTests
+{
+    protected override Task ExecuteReminderAsync(
+        DoseWorkflowService service)
+    {
+        return service.SendDueReminderEmailsAsync1();
+    }
+}

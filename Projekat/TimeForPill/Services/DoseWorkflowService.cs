@@ -76,6 +76,7 @@ namespace TimeForPill.Services
             await NotifyContactsForMissedDosesAsync();
         }
 
+        //BASELINE METODA SendDueReminderemailsAsync()
         public async Task SendDueReminderEmailsAsync()
         {
             var now = DateTime.Now;
@@ -95,6 +96,59 @@ namespace TimeForPill.Services
                 .ToListAsync();
 
             var emailJobs = new List<DoseReminderEmail>();
+            foreach (var doza in reminders)
+            {
+                var expectedReminderTime = doza.VrijemeUzimanja.AddMinutes(-5);
+                if (doza.VrijemePodsjetnika != expectedReminderTime)
+                {
+                    doza.VrijemePodsjetnika = expectedReminderTime;
+                }
+
+                var pacijent = doza.Terapija?.Pacijent;
+                var email = pacijent?.Email;
+                if (string.IsNullOrWhiteSpace(email))
+                {
+                    doza.EmailPodsjetnikPoslan = true;
+                    continue;
+                }
+
+                var naziv = doza.Terapija?.Lijek?.Naziv ??
+                    doza.Terapija?.Naziv ??
+                    "lijek";
+
+                emailJobs.Add(new DoseReminderEmail(
+                    doza,
+                    email,
+                    "Vrijeme je za terapiju",
+                    BuildDoseReminderBody(naziv, doza.VrijemeUzimanja),
+                    IsBodyHtml: true));
+            }
+
+            await SendDoseReminderEmailsAsync(emailJobs);
+            await _context.SaveChangesAsync();
+        }
+
+        //Code Tuning - 1 Predalokacija kapaciteta liste
+        public async Task SendDueReminderEmailsAsync1()
+        {
+            var now = DateTime.Now;
+            var reminders = await _context.TerapijskeDoze
+                .Include(d => d.Terapija)
+                    .ThenInclude(t => t!.Pacijent)
+                .Include(d => d.Terapija)
+                    .ThenInclude(t => t!.Lijek)
+                .Where(d =>
+                    d.Status == StatusDoze.Cekanje &&
+                    !d.EmailPodsjetnikPoslan &&
+                    (d.VrijemePodsjetnika <= now ||
+                        d.VrijemeUzimanja <= now.AddMinutes(5)) &&
+                    (d.OriginalnoVrijemeUzimanja ?? d.VrijemeUzimanja) > now.AddHours(-1))
+                .OrderBy(d => d.VrijemeUzimanja)
+                .Take(25)
+                .ToListAsync();
+
+            var emailJobs = 
+                new List<DoseReminderEmail>(reminders.Count);
             foreach (var doza in reminders)
             {
                 var expectedReminderTime = doza.VrijemeUzimanja.AddMinutes(-5);
