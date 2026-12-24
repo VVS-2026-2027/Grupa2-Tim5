@@ -127,13 +127,31 @@ Primijenjen je **Extract Method**: zajednički tok je izdvojen u
 Aktivni produkcijski poziv koristi V3. Razdvajanje omogućava poređenje strategija
 učitavanja bez kopiranja logike za formiranje rasporeda i ažuriranje terapije.
 
-| Metrika | Prije | Poslije |
-|---|---:|---:|
-| McCabeova složenost odabrane početne metode | 7, ručni obračun | Nije izmjereno alatom |
-| Code Metrics (Maintainability Index, LOC i slično) | Nije izmjereno | Nije izmjereno |
-| Vrijeme i alokacije | 3 i 300 doza; vrijednosti po verziji iz gornje tabele | Vidi V3 rezultate iz gornje tabele |
+Metrike su izračunate u Visual Studio Code Metrics. Početna metoda je mjerena na
+`projekat-2`; nakon refaktorisanja su posebno zabilježeni wrapper i
+`ExtendTherapyAtEndAsyncCore`, koji sadrži glavni tok obrade. Wrapper nije
+upoređivan s početnom metodom kao da sadrži isti obim koda.
+
+| Mjerena stavka | Grana | Cyclomatic Complexity | Maintainability Index | Depth of Inheritance | Class Coupling | Lines of Source Code | Lines of Executable Code |
+|---|---|---:|---:|---:|---:|---:|---:|
+| `ExtendTherapyAtEndAsync(Zahtjev)` | `projekat-2` | 7 | 48 | — | 23 | 61 | 23 |
+| `ExtendTherapyAtEndAsync(Zahtjev)` (wrapper) | `Projekat2Faris` | 1 | 96 | — | 2 | 4 | 1 |
+| `ExtendTherapyAtEndAsyncCore(...)` | `Projekat2Faris` | 6 | 52 | — | 17 | 54 | 17 |
+| `LjekarController` | `projekat-2` | 102 | 62 | 3 | 68 | 691 | 232 |
+| `LjekarController` | `Projekat2Faris` | 117 | 64 | 3 | 69 | 807 | 260 |
+
+Klasa `LjekarController` ima više koda nakon refaktorisanja, stoga se njene
+ukupne metrike ne tumače kao metrike samo izdvojene metode. Poređenje metode je
+`ExtendTherapyAtEndAsync` početne verzije prema `ExtendTherapyAtEndAsyncCore`
+refaktorisane verzije. Screenshotovi Code Metrics rezultata:
+
+- Početna metoda na `projekat-2` — ![Code Metrics početne metode](../../dodatak_izvjestaju/FarisHalilcevic/vvs6.PNG)
+- `LjekarController` na `projekat-2` — ![Code Metrics LjekarController, početna grana](../../dodatak_izvjestaju/FarisHalilcevic/vvs7.PNG)
+- `LjekarController` na `Projekat2Faris` — ![Code Metrics LjekarController, refaktorisana grana](../../dodatak_izvjestaju/FarisHalilcevic/vvs8.PNG)
+- Wrapper i `ExtendTherapyAtEndAsyncCore` na `Projekat2Faris` — ![Code Metrics Core](../../dodatak_izvjestaju/FarisHalilcevic/vvs9.PNG)
+
+Mjerenje na stvarnom SQL Serveru nije izvršeno.
 
 Svih 167 funkcionalnih testova, svih osam benchmark slučajeva i 11 fokusiranih
 workflow testova su prošli. `git diff --check` i VS Code dijagnostika također su
-čisti. Visual Studio Code Metrics i mjerenje na stvarnom SQL Serveru nisu bili
-dostupni; te metrike je potrebno dopuniti zasebnim mjerenjem.
+čisti.
