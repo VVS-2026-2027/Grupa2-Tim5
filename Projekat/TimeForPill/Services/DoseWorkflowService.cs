@@ -14,6 +14,9 @@ namespace TimeForPill.Services
         private readonly IEmailService _emailService;
         private readonly EmailSettings _emailSettings;
         private readonly ILogger<DoseWorkflowService> _logger;
+        private const int ReminderMinutesBeforeDose = 5;//koliko minuta prije dose je potrebno slati mail
+        private const int MaxHoursSinceOriginalDoseTime = 1;//iskljucivanje doza sa prestarim vremenskim pragom
+        private const int MaxDosesPerReminderBatch = 25;//najveci broj doza koje obradjujemo je 25
 
         //kompajlirani upit kod kojeg se samo mijenjaju parametri
         private static readonly Func<
@@ -42,7 +45,7 @@ namespace TimeForPill.Services
                     (d.OriginalnoVrijemeUzimanja ??
                         d.VrijemeUzimanja) > earliestAllowedTime)
                 .OrderBy(d => d.VrijemeUzimanja)
-                .Take(25));
+                .Take(MaxDosesPerReminderBatch));
 
         private static readonly string ReminderLoginLinkHtml =
         "<p><a href=\"" + WebUtility.HtmlEncode(EmailSettings.PublicAppUrl + "/Account/Login") +
@@ -273,6 +276,9 @@ namespace TimeForPill.Services
             await _context.SaveChangesAsync();
         }
 
+        //CODE TUNING 3 - Precomputation - prethodno
+        //izracunavanje nepromjenljivih vrijednosti
+        //adresa za prijavu "http://timeforpill.runasp.net";
         public async Task SendDueReminderEmailsAsync3()
         {
             var now = DateTime.Now;
@@ -330,9 +336,124 @@ namespace TimeForPill.Services
             await _context.SaveChangesAsync();
         }
 
-        //CODE TUNING 3 - Precomputation - prethodno
-        //izracunavanje nepromjenljivih vrijednosti
-        //adresa za prijavu "http://timeforpill.runasp.net";
+        //REFACTORING
+
+        //metoda dohvaca doze tako sto salje podate DueReminderQuery
+        //koji smo vec koristili za optimizaciju LINQ
+        //ciklomatsak kompleksnost 2
+        private async Task<List<TerapijskaDoza>>
+        GetDosesDueForReminderAsync(DateTime currentTime)
+        {
+            var latestDoseTimeForReminder =
+                currentTime.AddMinutes(ReminderMinutesBeforeDose);
+
+            var originalDoseTimeCutoff =
+                currentTime.AddHours(-MaxHoursSinceOriginalDoseTime);
+
+            var reminders = new List<TerapijskaDoza>();
+
+            await foreach (var doza in DueReminderQuery(
+                _context,
+                currentTime,
+                latestDoseTimeForReminder,
+                originalDoseTimeCutoff))
+            {
+                reminders.Add(doza);
+            }
+
+            return reminders;
+        }
+
+        //provjera da li se vrijeme podjsetnika slaze sa
+        //vremenom kada je stavljeno u dozi da je vrijeme podjsetnika
+        //ciklomatska kompleksnot 2
+        private static void CorrectReminderTimeIfNeeded(
+        TerapijskaDoza doza)
+        {
+            var correctReminderTime =
+                doza.VrijemeUzimanja.AddMinutes(
+                    -ReminderMinutesBeforeDose);
+
+            if (doza.VrijemePodsjetnika != correctReminderTime)
+            {
+                doza.VrijemePodsjetnika = correctReminderTime;
+            }
+        }
+
+        //odredjivanje naziva lijeka i sta radimo ako ne postoji
+        //ciklomatska kompleksnost 6
+        private static string GetMedicineNameForReminder(
+        Terapija? terapija)
+        {
+            return terapija?.Lijek?.Naziv ??
+                terapija?.Naziv ??
+                "lijek";
+        }
+
+        //kreira email za slanje 
+        //ciklomatska kompleksnost 4
+        private static DoseReminderEmail?
+        CreateReminderEmailJobOrMarkProcessed(
+        TerapijskaDoza doza)
+        {
+            var terapija = doza.Terapija;
+            var email = terapija?.Pacijent?.Email;
+
+            if (string.IsNullOrWhiteSpace(email))
+            {
+                doza.EmailPodsjetnikPoslan = true;
+                return null;
+            }
+
+            var naziv = GetMedicineNameForReminder(terapija);
+
+            return new DoseReminderEmail(
+                doza,
+                email,
+                "Vrijeme je za terapiju",
+                BuildDoseReminderBody3(
+                    naziv, doza.VrijemeUzimanja),
+                IsBodyHtml: true);
+        }
+
+        //priprema emailove za slanje
+        //ciklomatsak kompleksnost je 3
+        private static List<DoseReminderEmail>
+        PrepareReminderEmailJobs(
+        IReadOnlyList<TerapijskaDoza> reminders)
+        {
+            var emailJobs =
+                new List<DoseReminderEmail>(reminders.Count);
+
+            foreach (var doza in reminders)
+            {
+                CorrectReminderTimeIfNeeded(doza);
+
+                var emailJob =
+                    CreateReminderEmailJobOrMarkProcessed(doza);
+
+                if (emailJob != null)
+                {
+                    emailJobs.Add(emailJob);
+                }
+            }
+
+            return emailJobs;
+        }
+        //FINALNA METODA NAKON REFACTORINGA
+        public async Task SendDueReminderEmailsAsync4()
+        {
+            var reminders =
+                await GetDosesDueForReminderAsync(DateTime.Now);
+
+            var emailJobs =
+                PrepareReminderEmailJobs(reminders);
+
+            await SendDoseReminderEmailsAsync(emailJobs);
+
+            await _context.SaveChangesAsync();
+        }
+
         private async Task NotifyContactsForMissedDosesAsync()
         {
             var completedDoses = await _context.TerapijskeDoze
