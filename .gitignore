@@ -3,3 +3,5 @@
 TestResults/
 CoverageReport/
 coverage*.xml
+# BenchmarkDotNet generated artifacts
+BenchmarkDotNet.Artifacts/
