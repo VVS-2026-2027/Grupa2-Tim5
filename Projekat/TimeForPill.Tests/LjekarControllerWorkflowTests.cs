@@ -66,6 +66,126 @@ public class LjekarControllerWorkflowTests : UnitTestBase
     }
 
     [TestMethod]
+    public async Task ExtendTherapyAtEndAsync_MissingTherapy_DoesNotCreateDoses()
+    {
+        // Branch coverage: a request without a therapy exits before database work.
+        await using var context = Context();
+        var doctor = new Ljekar { Id = "doctor-missing-therapy" };
+        context.Ljekari.Add(doctor);
+        await context.SaveChangesAsync();
+        var controller = Controller(context, doctor);
+
+        await InvokeAsync(
+            controller,
+            "ExtendTherapyAtEndAsync",
+            new Zahtjev { Terapija = null });
+
+        Assert.AreEqual(0, await context.TerapijskeDoze.CountAsync());
+    }
+
+    [TestMethod]
+    public async Task ExtendTherapyAtEndAsync_NoExistingDoses_UsesDefaultsAndSchedulesRenewal()
+    {
+        // Branch and loop coverage: empty history, invalid interval, and
+        // the default renewal count.
+        await using var context = Context();
+        var doctor = new Ljekar { Id = "doctor-empty-history" };
+        var patient = new Pacijent { Id = "patient-empty-history" };
+        patient.Ljekar = doctor;
+        patient.LjekarId = doctor.Id;
+        var therapy = new Terapija
+        {
+            Naziv = "Terapija",
+            Pacijent = patient,
+            Pocetak = new DateTime(2026, 1, 1),
+            Kraj = new DateTime(2026, 1, 1, 22, 0, 0),
+            IntervalSati = 0,
+            UkupanBrojDoza = 0,
+            BrojDozaPoObnovi = 0
+        };
+        context.AddRange(doctor, patient, therapy);
+        await context.SaveChangesAsync();
+        var controller = Controller(context, doctor);
+        var request = new Zahtjev { Terapija = therapy };
+
+        await InvokeAsync(controller, "ExtendTherapyAtEndAsync", request);
+
+        var addedDoses = context.TerapijskeDoze.Local
+            .Where(d => d.TerapijaId == therapy.Id)
+            .OrderBy(d => d.RedniBroj)
+            .ToList();
+        Assert.AreEqual(0, therapy.IntervalSati);
+        Assert.AreEqual(1, therapy.BrojDozaPoObnovi);
+        Assert.AreEqual(1, therapy.UkupanBrojDoza);
+        Assert.AreEqual(1, addedDoses.Count);
+        Assert.AreEqual(1, addedDoses[0].RedniBroj);
+        Assert.AreEqual(new DateTime(2026, 1, 2, 22, 0, 0), addedDoses[0].VrijemeUzimanja);
+        Assert.AreEqual(addedDoses[0].VrijemeUzimanja, therapy.Kraj);
+        Assert.AreEqual(StatusTerapije.Cekanje, therapy.Status);
+    }
+
+    [TestMethod]
+    public async Task ExtendTherapyAtEndAsync_ExistingDoseHistory_PreservesPendingCountAndSequence()
+    {
+        // Data-flow and loop coverage: the last date and sequence number are
+        // derived independently from multiple existing doses.
+        await using var context = Context();
+        var doctor = new Ljekar { Id = "doctor-existing-history" };
+        var patient = new Pacijent { Id = "patient-existing-history" };
+        patient.Ljekar = doctor;
+        patient.LjekarId = doctor.Id;
+        var therapy = new Terapija
+        {
+            Naziv = "Terapija",
+            Pacijent = patient,
+            Pocetak = new DateTime(2026, 1, 1),
+            Kraj = new DateTime(2026, 1, 1),
+            IntervalSati = 8,
+            UkupanBrojDoza = 10,
+            BrojDozaPoObnovi = 2
+        };
+        context.AddRange(doctor, patient, therapy);
+        await context.SaveChangesAsync();
+
+        context.TerapijskeDoze.AddRange(
+            new TerapijskaDoza
+            {
+                TerapijaId = therapy.Id,
+                RedniBroj = 1,
+                VrijemeUzimanja = new DateTime(2026, 1, 1, 8, 0, 0),
+                VrijemePodsjetnika = new DateTime(2026, 1, 1, 7, 55, 0),
+                Status = StatusDoze.Cekanje
+            },
+            new TerapijskaDoza
+            {
+                TerapijaId = therapy.Id,
+                RedniBroj = 4,
+                VrijemeUzimanja = new DateTime(2026, 1, 2, 8, 0, 0),
+                VrijemePodsjetnika = new DateTime(2026, 1, 2, 7, 55, 0),
+                Status = StatusDoze.Uzeto
+            });
+        await context.SaveChangesAsync();
+        var controller = Controller(context, doctor);
+        var request = new Zahtjev { Terapija = therapy };
+
+        await InvokeAsync(controller, "ExtendTherapyAtEndAsync", request);
+
+        var addedDoses = context.ChangeTracker
+            .Entries<TerapijskaDoza>()
+            .Where(entry => entry.State == EntityState.Added)
+            .Select(entry => entry.Entity)
+            .OrderBy(d => d.RedniBroj)
+            .ToList();
+        Assert.AreEqual(3, therapy.UkupanBrojDoza);
+        Assert.AreEqual(2, addedDoses.Count);
+        Assert.AreEqual(5, addedDoses[0].RedniBroj);
+        Assert.AreEqual(6, addedDoses[1].RedniBroj);
+        Assert.AreEqual(new DateTime(2026, 1, 2, 16, 0, 0), addedDoses[0].VrijemeUzimanja);
+        Assert.AreEqual(new DateTime(2026, 1, 3, 6, 0, 0), addedDoses[1].VrijemeUzimanja);
+        Assert.AreEqual(addedDoses[1].VrijemeUzimanja, therapy.Kraj);
+    }
+
+    [TestMethod]
     public void GenerateRenewalDoseSchedule_EveningStart_NormalizesFirstDoseToSlot()
     {
         var schedule = Invoke<IReadOnlyList<DateTime>>("GenerateRenewalDoseSchedule", new DateTime(2026, 1, 1, 22, 45, 0), 2, 24, Array.Empty<DateTime>());
@@ -148,4 +268,12 @@ public class LjekarControllerWorkflowTests : UnitTestBase
     }
     private static ApplicationDbContext Context() => new(new DbContextOptionsBuilder<ApplicationDbContext>().UseInMemoryDatabase(Guid.NewGuid().ToString("N")).Options);
     private static T Invoke<T>(string name, params object?[] values) => (T)typeof(LjekarController).GetMethod(name, BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, values)!;
+    private static async Task InvokeAsync(LjekarController controller, string name, params object?[] values)
+    {
+        var method = typeof(LjekarController).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(method, $"Private method '{name}' was not found.");
+        var task = method!.Invoke(controller, values) as Task;
+        Assert.IsNotNull(task, $"Private method '{name}' did not return a Task.");
+        await task!;
+    }
 }

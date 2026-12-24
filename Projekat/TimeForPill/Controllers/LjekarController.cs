@@ -433,7 +433,42 @@ namespace TimeForPill.Controllers
             }
         }
 
-        private async Task ExtendTherapyAtEndAsync(Zahtjev zahtjev)
+        private Task ExtendTherapyAtEndAsync(Zahtjev zahtjev)
+        {
+            return ExtendTherapyAtEndAsync3(zahtjev);
+        }
+
+        private Task ExtendTherapyAtEndAsync0(Zahtjev zahtjev)
+        {
+            return ExtendTherapyAtEndAsyncCore(
+                zahtjev,
+                LoadDoseHistory0Async);
+        }
+
+        private Task ExtendTherapyAtEndAsync1(Zahtjev zahtjev)
+        {
+            return ExtendTherapyAtEndAsyncCore(
+                zahtjev,
+                LoadDoseHistory1Async);
+        }
+
+        private Task ExtendTherapyAtEndAsync2(Zahtjev zahtjev)
+        {
+            return ExtendTherapyAtEndAsyncCore(
+                zahtjev,
+                LoadDoseHistory2Async);
+        }
+
+        private Task ExtendTherapyAtEndAsync3(Zahtjev zahtjev)
+        {
+            return ExtendTherapyAtEndAsyncCore(
+                zahtjev,
+                LoadDoseHistory3Async);
+        }
+
+        private async Task ExtendTherapyAtEndAsyncCore(
+            Zahtjev zahtjev,
+            Func<int, Task<DoseHistorySummary>> loadDoseHistoryAsync)
         {
             var terapija = zahtjev.Terapija;
             if (terapija == null)
@@ -445,20 +480,11 @@ namespace TimeForPill.Controllers
                 ? 24
                 : terapija.IntervalSati;
 
-            var existingDoses = await _context.TerapijskeDoze
-                .Where(d => d.TerapijaId == terapija.Id)
-                .OrderBy(d => d.VrijemeUzimanja)
-                .ToListAsync();
-            var currentPendingDoseCount =
-                existingDoses.Count(d => d.Status == StatusDoze.Cekanje);
+            var doseHistory = await loadDoseHistoryAsync(terapija.Id);
             var renewalDoseCount = GetRenewalDoseCount(terapija);
 
-            var lastDoseTime = existingDoses.Count == 0
-                ? terapija.Kraj
-                : existingDoses.Max(d => d.VrijemeUzimanja);
-            var nextRedniBroj = existingDoses.Count == 0
-                ? 1
-                : existingDoses.Max(d => d.RedniBroj) + 1;
+            var lastDoseTime = doseHistory.LastDoseTime ?? terapija.Kraj;
+            var nextRedniBroj = doseHistory.MaxRedniBroj + 1;
 
             var occupiedDoseTimes = await GetPatientOccupiedDoseTimesAsync(
                 terapija.PacijentId);
@@ -491,9 +517,99 @@ namespace TimeForPill.Controllers
             }
 
             terapija.UkupanBrojDoza =
-                currentPendingDoseCount + renewalDoseCount;
+                doseHistory.PendingDoseCount + renewalDoseCount;
             terapija.Status = StatusTerapije.Cekanje;
         }
+
+        private async Task<DoseHistorySummary> LoadDoseHistory0Async(
+            int terapijaId)
+        {
+            var existingDoses = await _context.TerapijskeDoze
+                .Where(d => d.TerapijaId == terapijaId)
+                .OrderBy(d => d.VrijemeUzimanja)
+                .ToListAsync();
+
+            return new DoseHistorySummary(
+                existingDoses.Count(d => d.Status == StatusDoze.Cekanje),
+                existingDoses.Count == 0
+                    ? null
+                    : existingDoses.Max(d => d.VrijemeUzimanja),
+                existingDoses.Count == 0
+                    ? 0
+                    : existingDoses.Max(d => d.RedniBroj));
+        }
+
+        private async Task<DoseHistorySummary> LoadDoseHistory1Async(
+            int terapijaId)
+        {
+            var existingDoses = await _context.TerapijskeDoze
+                .AsNoTracking()
+                .Where(d => d.TerapijaId == terapijaId)
+                .OrderBy(d => d.VrijemeUzimanja)
+                .ToListAsync();
+
+            return new DoseHistorySummary(
+                existingDoses.Count(d => d.Status == StatusDoze.Cekanje),
+                existingDoses.Count == 0
+                    ? null
+                    : existingDoses.Max(d => d.VrijemeUzimanja),
+                existingDoses.Count == 0
+                    ? 0
+                    : existingDoses.Max(d => d.RedniBroj));
+        }
+
+        private async Task<DoseHistorySummary> LoadDoseHistory2Async(
+            int terapijaId)
+        {
+            var existingDoses = await _context.TerapijskeDoze
+                .AsNoTracking()
+                .Where(d => d.TerapijaId == terapijaId)
+                .Select(d => new
+                {
+                    d.Status,
+                    d.VrijemeUzimanja,
+                    d.RedniBroj
+                })
+                .ToListAsync();
+
+            return new DoseHistorySummary(
+                existingDoses.Count(d => d.Status == StatusDoze.Cekanje),
+                existingDoses.Count == 0
+                    ? null
+                    : existingDoses.Max(d => d.VrijemeUzimanja),
+                existingDoses.Count == 0
+                    ? 0
+                    : existingDoses.Max(d => d.RedniBroj));
+        }
+
+        private async Task<DoseHistorySummary> LoadDoseHistory3Async(
+            int terapijaId)
+        {
+            var summary = await _context.TerapijskeDoze
+                .Where(d => d.TerapijaId == terapijaId)
+                .GroupBy(d => d.TerapijaId)
+                .Select(group => new
+                {
+                    PendingDoseCount = group.Count(
+                        d => d.Status == StatusDoze.Cekanje),
+                    LastDoseTime = group.Max(
+                        d => (DateTime?)d.VrijemeUzimanja),
+                    MaxRedniBroj = group.Max(d => d.RedniBroj)
+                })
+                .FirstOrDefaultAsync();
+
+            return summary == null
+                ? new DoseHistorySummary(0, null, 0)
+                : new DoseHistorySummary(
+                    summary.PendingDoseCount,
+                    summary.LastDoseTime,
+                    summary.MaxRedniBroj);
+        }
+
+        private sealed record DoseHistorySummary(
+            int PendingDoseCount,
+            DateTime? LastDoseTime,
+            int MaxRedniBroj);
 
         private static int GetRenewalDoseCount(Terapija terapija)
         {
