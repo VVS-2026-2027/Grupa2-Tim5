@@ -1,4 +1,4 @@
-# Ovo je branch unitTest u kojem cemo testirati dati kod.
+# Ovo je branch naslijedjen iz unittest u kojem je radjen projektni zadatak 2
 
 
 
